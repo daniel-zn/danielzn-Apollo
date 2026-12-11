@@ -2394,15 +2394,15 @@ namespace video {
         std::this_thread::sleep_for(20ms);
         continue;
       }
-      // Wait for the display to be ready
+      // Wait for the display to be ready without spinning a high-priority core
       std::shared_ptr<platf::display_t> display;
       {
         auto lg = ref->display_wp.lock();
-        if (ref->display_wp->expired()) {
-          continue;
-        }
-
         display = ref->display_wp->lock();
+      }
+      if (!display) {
+        std::this_thread::sleep_for(2ms);
+        continue;
       }
 
       auto &encoder = *chosen_encoder;

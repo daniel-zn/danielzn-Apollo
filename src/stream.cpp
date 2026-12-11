@@ -7,6 +7,7 @@
 #include <fstream>
 #include <future>
 #include <queue>
+#include <unordered_map>
 
 // lib includes
 #include <boost/endian/arithmetic.hpp>
@@ -737,7 +738,14 @@ namespace stream {
         }
 
         // packets = parity_shards + data_shards
-        rs_t rs {reed_solomon_new(data_shards, parity_shards)};
+        // Cache Reed-Solomon tables per thread by (data_shards, parity_shards) to avoid
+        // allocating and inverting the GF matrix on every FEC block of every video frame.
+        thread_local std::unordered_map<uint32_t, rs_t> rs_cache;
+        uint32_t rs_key = (static_cast<uint32_t>(data_shards) << 16) | static_cast<uint32_t>(parity_shards);
+        auto &rs = rs_cache[rs_key];
+        if (!rs) {
+          rs.reset(reed_solomon_new(data_shards, parity_shards));
+        }
 
         reed_solomon_encode(rs.get(), shards_p.begin(), nr_shards, blocksize);
       }

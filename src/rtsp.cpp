@@ -459,6 +459,8 @@ namespace rtsp_stream {
 
       auto launch_session {launch_event.view(0s)};
       if (launch_session) {
+        boost::system::error_code nodelay_ec;
+        socket->sock.set_option(tcp::no_delay(true), nodelay_ec);
         // Associate the current RTSP session with this socket and start reading
         socket->session = launch_session;
         socket->read();

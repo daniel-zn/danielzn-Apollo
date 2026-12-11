@@ -429,7 +429,7 @@ namespace platf::dxgi {
   }
 
   int display_base_t::init(const ::video::config_t &config, const std::string &display_name) {
-    std::once_flag windows_cpp_once_flag;
+    static std::once_flag windows_cpp_once_flag;
 
     std::call_once(windows_cpp_once_flag, []() {
       DECLARE_HANDLE(DPI_AWARENESS_CONTEXT);
@@ -1107,6 +1107,7 @@ namespace platf {
 
     // Keep a reference to the DXGI factory, which will keep track of changes internally.
     static dxgi::factory1_t factory;
+    static std::vector<uint64_t> last_adapter_luids;
     if (!factory || !factory->IsCurrent()) {
       factory.reset();
 
@@ -1114,10 +1115,29 @@ namespace platf {
       if (FAILED(status)) {
         BOOST_LOG(error) << "Failed to create DXGIFactory1 [0x"sv << util::hex(status).to_string_view() << ']';
         factory.release();
+        last_adapter_luids.clear();
+        return true;
       }
 
-      // Always request reenumeration on the first streaming session just to ensure we
-      // can deal with any initialization races that may occur when the system is booting.
+      // Virtual display hotplug invalidates DXGIFactory1::IsCurrent() even when the GPUs have not changed.
+      // Compare physical adapter LUIDs so we only re-probe encoders when GPUs actually change.
+      std::vector<uint64_t> adapter_luids;
+      dxgi::adapter_t adapter;
+      for (UINT i = 0; factory->EnumAdapters1(i, &adapter) != DXGI_ERROR_NOT_FOUND; ++i) {
+        DXGI_ADAPTER_DESC1 desc;
+        if (SUCCEEDED(adapter->GetDesc1(&desc)) && !(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) {
+          uint64_t luid = (static_cast<uint64_t>(static_cast<uint32_t>(desc.AdapterLuid.HighPart)) << 32) |
+                          static_cast<uint32_t>(desc.AdapterLuid.LowPart);
+          adapter_luids.push_back(luid);
+        }
+        adapter.reset();
+      }
+
+      if (!last_adapter_luids.empty() && adapter_luids == last_adapter_luids) {
+        return false;
+      }
+
+      last_adapter_luids = std::move(adapter_luids);
       BOOST_LOG(info) << "Encoder reenumeration is required"sv;
       return true;
     } else {
