@@ -72,14 +72,13 @@ set(INTEGRATION_TEST_FILES
     "src_assets/common/assets/web/configs/tabs/General.vue"
 )
 
+# A missing reference file fails the configure step (the consistency tests would otherwise read nothing)
 foreach(file ${INTEGRATION_TEST_FILES})
-    if(EXISTS "${CMAKE_SOURCE_DIR}/${file}")
-        configure_file(
-            "${CMAKE_SOURCE_DIR}/${file}"
-            "${CMAKE_CURRENT_BINARY_DIR}/${file}"
-            COPYONLY
-        )
-    endif()
+    configure_file(
+        "${CMAKE_SOURCE_DIR}/${file}"
+        "${CMAKE_CURRENT_BINARY_DIR}/${file}"
+        COPYONLY
+    )
 endforeach()
 
 # Copy all locale files for locale consistency tests
