@@ -4,6 +4,8 @@
  */
 #include "../tests_common.h"
 
+#include <random>
+#include <unordered_set>
 #include <src/mic_packet.h>
 
 namespace {
@@ -123,4 +125,53 @@ TEST(MicReplayWindowTests, HandlesLargeJumps) {
   EXPECT_TRUE(window.accept(0xFFFFFFFF));
   EXPECT_FALSE(window.accept(0xFFFFFFFF));
   EXPECT_FALSE(window.accept(0));
+}
+
+/// Property: replay_window_t matches an independent seen-set + 64-slot window oracle across random reordered, duplicated, and jumping uint32 counters.
+TEST(MicReplayWindowTests, PropertyMatchesReferenceReplayOracle) {
+  std::mt19937_64 rng(0xA1C00001ULL);
+
+  for (int trial = 0; trial < 300; ++trial) {
+    stream::mic::replay_window_t window;
+    bool started = false;
+    std::uint32_t highest = 0;
+    std::unordered_set<std::uint32_t> seen;
+
+    for (int step = 0; step < 100; ++step) {
+      std::uint32_t c = 0;
+      const int kind = static_cast<int>(rng() % 5);
+      if (!started || kind == 0) {
+        c = static_cast<std::uint32_t>(rng() % 500);
+      } else if (kind == 1) {
+        int delta = static_cast<int>(rng() % 80) - 70;
+        std::int64_t v = static_cast<std::int64_t>(highest) + delta;
+        c = v < 0 ? 0u : (v > 0xFFFFFFFFLL ? 0xFFFFFFFFu : static_cast<std::uint32_t>(v));
+      } else if (kind == 2) {
+        std::uint32_t off = (rng() & 1) ? 63u : 64u;
+        c = highest >= off ? highest - off : 0u;
+      } else if (kind == 3) {
+        c = highest;
+      } else {
+        std::uint32_t jump = 64u + static_cast<std::uint32_t>(rng() % 10000);
+        c = highest <= 0xFFFFFFFFu - jump ? highest + jump : 0xFFFFFFFFu;
+      }
+
+      bool expected = false;
+      if (!started) {
+        started = true;
+        highest = c;
+        seen.insert(c);
+        expected = true;
+      } else if (c > highest) {
+        highest = c;
+        seen.insert(c);
+        expected = true;
+      } else if (highest - c < stream::mic::replay_window_t::WINDOW_SIZE && !seen.count(c)) {
+        seen.insert(c);
+        expected = true;
+      }
+
+      EXPECT_EQ(window.accept(c), expected) << "trial=" << trial << " step=" << step << " c=" << c << " highest=" << highest;
+    }
+  }
 }

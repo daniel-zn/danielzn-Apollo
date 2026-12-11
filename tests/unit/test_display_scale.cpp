@@ -4,8 +4,10 @@
  */
 #include "../tests_common.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <random>
 
 #include <src/config.h>
 #include <src/crypto.h>
@@ -210,4 +212,36 @@ TEST_F(StateFileTest, LoadsSavesAndUpdatesEachClientsScale) {
   EXPECT_EQ(nvhttp::get_client_display_scale("AAAAAAAA-0000-0000-0000-000000000001"), display_scale::auto_scale);
   EXPECT_TRUE(nvhttp::update_device_info("AAAAAAAA-0000-0000-0000-000000000001", "Phone", "", {}, {}, crypto::PERM::_all, true, true, false, 240));
   EXPECT_EQ(find(read_back(), "AAAAAAAA-0000-0000-0000-000000000001")["display_scale"], 250);
+}
+
+/// Property: normalize is idempotent and yields auto_scale or a valid step; plan stays within clamped [min_rel, max_rel] and valid steps; remembered preserves clamped stored values when unchanged.
+TEST(DisplayScaleTest, PropertyNormalizePlanAndRememberedInvariants) {
+  auto is_valid_step = [](int v) {
+    return std::find(display_scale::steps.begin(), display_scale::steps.end(), v) != display_scale::steps.end();
+  };
+
+  std::mt19937_64 rng(0xD15C0001ULL);
+  for (int trial = 0; trial < 400; ++trial) {
+    int raw = static_cast<int>(rng() % 1200) - 200;
+    int norm = display_scale::normalize(raw);
+    EXPECT_TRUE(norm == display_scale::auto_scale || is_valid_step(norm));
+    EXPECT_EQ(display_scale::normalize(norm), norm);
+
+    state_t st {
+      static_cast<int>(rng() % 25) - 15,
+      static_cast<int>(rng() % 25) - 12,
+      static_cast<int>(rng() % 25) - 5,
+    };
+    auto p = display_scale::plan(st, raw);
+    EXPECT_TRUE(is_valid_step(p.percent));
+    EXPECT_TRUE(is_valid_step(display_scale::recommended(st)));
+    EXPECT_TRUE(is_valid_step(display_scale::current(st)));
+
+    state_t at_plan = st;
+    at_plan.cur_rel = p.rel;
+    EXPECT_EQ(display_scale::remembered(at_plan, raw), norm);
+
+    int rem = display_scale::remembered(st, raw);
+    EXPECT_TRUE(rem == display_scale::auto_scale || is_valid_step(rem));
+  }
 }

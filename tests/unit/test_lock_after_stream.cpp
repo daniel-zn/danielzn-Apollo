@@ -4,6 +4,7 @@
  */
 #include "../tests_common.h"
 
+#include <random>
 #include <src/lock_after_stream.h>
 
 using namespace std::literals;
@@ -98,4 +99,69 @@ TEST(LockAfterStreamTest, WinLFromAClientIsTheLockShortcut) {
   EXPECT_FALSE(lock_after_stream::is_lock_shortcut('L', false, 0));
   EXPECT_FALSE(lock_after_stream::is_lock_shortcut('L', false, alt));
   EXPECT_FALSE(lock_after_stream::is_lock_shortcut('D', false, win));
+}
+
+/// Property: across random timelines of streaming, reconnects, local input, and delay changes, timer_t locks at most once per stream, never while streaming or off, and never before max(stream_end, last_input) + delay.
+TEST(LockAfterStreamTest, PropertyReconnectCancelsLocalInputDefersAtMostOneLockPerStream) {
+  std::mt19937_64 rng(0x10C40001ULL);
+
+  for (int trial = 0; trial < 300; ++trial) {
+    lock_after_stream::timer_t timer;
+    int delay = static_cast<int>(rng() % 7) - 1;  // -1 (off), 0..5 minutes
+    bool streaming = false;
+    bool armed_since_stream = false;
+    std::optional<steady::time_point> stream_end;
+    steady::time_point now = t0;
+    steady::time_point last_input = t0;
+
+    for (int step = 0; step < 60; ++step) {
+      now += std::chrono::seconds(1 + (rng() % 90));
+      if ((rng() % 6) == 0) {
+        streaming = !streaming;
+      }
+      if ((rng() % 5) == 0) {
+        last_input = now;
+      }
+      if ((rng() % 15) == 0) {
+        delay = static_cast<int>(rng() % 7) - 1;
+      }
+
+      const bool locked = timer.update(delay, streaming, now, last_input);
+
+      if (streaming || delay < 0) {
+        EXPECT_FALSE(locked) << "trial=" << trial << " step=" << step;
+        armed_since_stream = streaming;
+        stream_end.reset();
+        continue;
+      }
+
+      if (armed_since_stream && !stream_end) {
+        stream_end = now;
+      }
+
+      if (locked) {
+        ASSERT_TRUE(stream_end.has_value()) << "locked without a prior stream";
+        EXPECT_GE(now - std::max(*stream_end, last_input), std::chrono::minutes(delay))
+          << "locked earlier than delay after stream end / local input";
+        // After locking, must not lock again until a new stream starts.
+        armed_since_stream = false;
+        stream_end.reset();
+      } else if (stream_end.has_value()) {
+        EXPECT_LT(now - std::max(*stream_end, last_input), std::chrono::minutes(delay));
+      }
+    }
+  }
+}
+
+/// Exhaustive: is_lock_shortcut is true iff !release && key_code == 'L' && (modifiers & 0x08).
+TEST(LockAfterStreamTest, ExhaustiveWinLShortcutCondition) {
+  const uint16_t keys[] = {'A', 'D', 'L', 'l', 0, 0x1B, 0xFFFF};
+  for (uint16_t key : keys) {
+    for (bool rel : {false, true}) {
+      for (int mods = 0; mods < 256; ++mods) {
+        const bool expected = !rel && key == 'L' && ((mods & 0x08) != 0);
+        EXPECT_EQ(lock_after_stream::is_lock_shortcut(key, rel, static_cast<uint8_t>(mods)), expected);
+      }
+    }
+  }
 }

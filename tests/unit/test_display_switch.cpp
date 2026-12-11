@@ -4,7 +4,10 @@
  */
 #include "../tests_common.h"
 
+#include <algorithm>
 #include <array>
+#include <random>
+#include <vector>
 
 #include <src/display_switch.h>
 
@@ -64,4 +67,43 @@ TEST(DisplaySwitchTest, AChangeHoldsOnlyIfEveryReadingShowsIt) {
 
   // Nothing could be read
   EXPECT_FALSE(display_switch::held(std::span<const display_mode_t> {}, 2556, 1179, 120000));
+}
+
+/// Exhaustive & property: on_connect satisfies its full 8-state truth table and held() equals non-empty conjunction of matches().
+TEST(DisplaySwitchTest, ExhaustiveOnConnectAndPropertyHeld) {
+  for (bool others : {false, true}) {
+    for (bool same : {false, true}) {
+      for (bool match : {false, true}) {
+        step_e got = display_switch::on_connect(others, same, match);
+        if (others) {
+          EXPECT_EQ(got, step_e::keep);
+        } else if (!same) {
+          EXPECT_EQ(got, step_e::recreate);
+        } else {
+          EXPECT_EQ(got, match ? step_e::keep : step_e::change_in_place);
+        }
+      }
+    }
+  }
+
+  std::mt19937_64 rng(0xD1500001ULL);
+  for (int trial = 0; trial < 200; ++trial) {
+    uint32_t w = (rng() & 1) ? 1920u : 2560u;
+    uint32_t h = (rng() & 1) ? 1080u : 1440u;
+    int fps = 60000 + static_cast<int>(rng() % 60001);
+    std::size_t n = rng() % 6;
+    std::vector<display_mode_t> readings;
+    readings.reserve(n);
+    bool all_match = (n != 0);
+    for (std::size_t i = 0; i < n; ++i) {
+      display_mode_t m {
+        (rng() % 5 == 0) ? w + 1 : w,
+        (rng() % 5 == 0) ? h + 1 : h,
+        (fps / 1000) + static_cast<int>(rng() % 5) - 2,
+      };
+      readings.push_back(m);
+      all_match = all_match && display_switch::matches(m, w, h, fps);
+    }
+    EXPECT_EQ(display_switch::held(readings, w, h, fps), all_match);
+  }
 }

@@ -4,6 +4,7 @@
  */
 #include "../tests_common.h"
 
+#include <random>
 #include <src/cursor_state.h>
 
 using namespace std::chrono_literals;
@@ -160,4 +161,59 @@ TEST(CursorStateTests, EncodesTheControlMessage) {
   EXPECT_EQ(captured, want_captured);
   EXPECT_EQ(free, want_free);
   EXPECT_EQ(stream::cursor::SDP_ATTRIBUTE, "a=x-apollo-cursor:1");
+}
+
+/// Property: after the first sample, detector_t never flips faster than settle duration, sustained invalid samples always yield free, and reset() clears state.
+TEST(CursorStateTests, PropertySettleInvalidAndResetInvariants) {
+  std::mt19937_64 rng(0xC0500001ULL);
+  constexpr auto settle = 250ms;
+
+  for (int trial = 0; trial < 200; ++trial) {
+    detector_t d(settle);
+    auto now = detector_t::clock::now();
+    bool started = false;
+    bool prev_captured = false;
+    auto last_change = now;
+    std::uint64_t mouse_events = 0;
+
+    for (int step = 0; step < 50; ++step) {
+      if ((rng() % 20) == 0) {
+        d.reset();
+        EXPECT_FALSE(d.captured());
+        started = false;
+        continue;
+      }
+
+      auto dt = std::chrono::milliseconds(10 + (rng() % 300));
+      now += dt;
+      sample_t s;
+      s.valid = (rng() % 5) != 0;
+      s.visible = (rng() & 1) != 0;
+      s.clipped = (rng() % 4) == 0;
+      s.hides_while_typing = (rng() & 1) != 0;
+      s.last_input_keyboard = (rng() & 1) != 0;
+      if ((rng() % 3) == 0) {
+        ++mouse_events;
+      }
+      s.mouse_events = mouse_events;
+
+      bool cap = d.update(s, now);
+      EXPECT_EQ(cap, d.captured());
+      if (started && cap != prev_captured) {
+        EXPECT_GE(now - last_change, settle) << "trial=" << trial << " step=" << step;
+        last_change = now;
+      } else if (!started) {
+        started = true;
+        last_change = now;
+      }
+      prev_captured = cap;
+    }
+
+    // Sustained invalid samples for >= settle must always leave cursor free.
+    sample_t invalid {};
+    now += 10ms;
+    d.update(invalid, now);
+    now += settle;
+    EXPECT_FALSE(d.update(invalid, now));
+  }
 }
