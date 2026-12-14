@@ -10,8 +10,11 @@ struct EncoderTest: PlatformTestSuite, testing::WithParamInterface<video::encode
   void SetUp() override {
     auto &encoder = *GetParam();
     if (!video::validate_encoder(encoder, false)) {
-      // Encoder failed validation,
-      // if it's software - fail, otherwise skip
+      // Encoder failed validation. With no display to capture (a session without a desktop, such as an ssh
+      // session on Windows) no encoder can be validated: skip. Otherwise, if it's software - fail, else skip.
+      if (platf::display_names(encoder.platform_formats->dev_type).empty()) {
+        GTEST_SKIP() << "No display to capture in this session";
+      }
       if (encoder.name == "software") {
         FAIL() << "Software encoder not available";
       } else {
@@ -45,6 +48,7 @@ INSTANTIATE_TEST_SUITE_P(
   }
 );
 
+// Each encoder validates against a captured display (software must, hardware ones may be missing).
 TEST_P(EncoderTest, ValidateEncoder) {
   // todo:: test something besides fixture setup
 }

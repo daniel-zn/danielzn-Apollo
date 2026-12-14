@@ -35,7 +35,7 @@ namespace {
     int height;
   };
 
-  using client_fps_t = int;
+  using client_fps_t = int;  // the client's refresh rate as nvhttp passes it on: millihertz (60000 = 60 Hz)
   using sops_enabled_t = bool;
   using client_wants_hdr_t = bool;
 
@@ -213,19 +213,20 @@ INSTANTIATE_TEST_SUITE_P(
   ParseRefreshRateOption,
   testing::Values(
     //---- Disabled cases ----
-    std::make_pair(std::make_tuple(refresh_rate_option_e::disabled, client_fps_t {60}), no_refresh_rate_tag_t {}),
+    std::make_pair(std::make_tuple(refresh_rate_option_e::disabled, client_fps_t {60000}), no_refresh_rate_tag_t {}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::disabled, "60"s), no_refresh_rate_tag_t {}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::disabled, "59.9885"s), no_refresh_rate_tag_t {}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::disabled, client_fps_t {-1}), no_refresh_rate_tag_t {}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::disabled, "invalid_refresh_rate"s), no_refresh_rate_tag_t {}),
     //---- Automatic cases ----
-    std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, client_fps_t {60}), rational_t {60, 1}),
+    std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, client_fps_t {60000}), rational_t {60, 1}),
+    std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, client_fps_t {59940}), rational_t {2997, 50}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, "60"s), rational_t {0, 1}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, "59.9885"s), rational_t {0, 1}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, client_fps_t {-1}), failed_to_parse_refresh_rate_tag_t {}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::automatic, "invalid_refresh_rate"s), rational_t {0, 1}),
     //---- Manual cases ----
-    std::make_pair(std::make_tuple(refresh_rate_option_e::manual, client_fps_t {60}), failed_to_parse_refresh_rate_tag_t {}),
+    std::make_pair(std::make_tuple(refresh_rate_option_e::manual, client_fps_t {60000}), failed_to_parse_refresh_rate_tag_t {}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::manual, "60"s), rational_t {60, 1}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::manual, "59.9885"s), rational_t {599885, 10000}),
     std::make_pair(std::make_tuple(refresh_rate_option_e::manual, client_fps_t {-1}), failed_to_parse_refresh_rate_tag_t {}),
@@ -257,6 +258,7 @@ INSTANTIATE_TEST_SUITE_P(
   )
 );
 
+// The refresh rate comes from the client (millihertz, in lowest terms) or the manual string, per the refresh rate option.
 TEST_P(ParseRefreshRateOption, IntegrationTest) {
   const auto &[input_value, expected_value] = GetParam();
   const auto &[input_refresh_rate_option, input_refresh_rate] = input_value;
@@ -455,6 +457,7 @@ namespace {
     )
   );
 
+  // Mode remapping entries replace the requested resolution and refresh rate (client rate in millihertz), or fail on bad entries.
   TEST_P(DisplayModeRemapping, IntegrationTest) {
     const auto &[input_value, expected_value] = GetParam();
     const auto &[input_res, input_fps, input_enable_sops, input_entries] = input_value;
@@ -485,7 +488,7 @@ namespace {
         video_config.dd.refresh_rate_option = disabled;
       } else if (const auto *auto_fps {std::get_if<auto_value_t<fps_t>>(&input_fps)}; auto_fps) {
         video_config.dd.refresh_rate_option = automatic;
-        session.fps = auto_fps->value;
+        session.fps = auto_fps->value * 1000;  // millihertz, as nvhttp passes it on
       } else {
         const auto [manual_fps] = std::get<manual_value_t<fps_t>>(input_fps);
         video_config.dd.refresh_rate_option = manual;

@@ -1,0 +1,27 @@
+{
+  "workspaces": 1,
+  "checks": [
+    {
+      "name": "web",
+      "run": "scripts/windows-check.sh web",
+      "inputs": ["src_assets/common/assets/web/**", "package.json", "vite.config.js", "CMakeLists.txt", "cmake/**", "scripts/windows-check.sh"],
+      "toolchain": false,
+      "timeout": 30
+    },
+    {
+      "name": "build",
+      "run": "scripts/windows-check.sh build",
+      "inputs": ["src/**", "src_assets/**", "cmake/**", "CMakeLists.txt", "third-party/**", "tools/**", "scripts/windows-check.sh", "!src_assets/common/assets/web/**", "!**/*.md"],
+      "toolchain": false,
+      "timeout": 60
+    },
+    {
+      "name": "unit",
+      "run": "scripts/windows-check.sh unit",
+      "inputs": ["src/**", "src_assets/**", "tests/**", "cmake/**", "CMakeLists.txt", "third-party/**", "tools/**", "docs/**", "README.md", "scripts/windows-check.sh"],
+      "toolchain": false,
+      "timeout": 90,
+      "prove": { "env": "APOLLO_TESTS", "paths": ["tests/unit/**/*.cpp", "tests/integration/**/*.cpp"] }
+    }
+  ]
+}

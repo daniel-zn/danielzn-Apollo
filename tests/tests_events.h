@@ -27,7 +27,8 @@ struct SunshineEventListener: testing::EmptyTestEventListener {
   }
 
   void OnTestPartResult(const testing::TestPartResult &test_part_result) override {
-    std::string file = test_part_result.file_name();
+    // file_name() is null for failures gtest can't place (an exception thrown outside a test body).
+    std::string file = test_part_result.file_name() ? test_part_result.file_name() : "unknown file";
     BOOST_LOG(tests) << "At " << file << ":" << test_part_result.line_number();
 
     auto result_text = test_part_result.passed()            ? "Success" :

@@ -5,6 +5,7 @@
 
 #include "../tests_common.h"
 
+#include <src/config.h>
 #include <src/nvhttp.h>
 
 using namespace nvhttp;
@@ -76,8 +77,27 @@ X4wnh1bwdiidqpcgyuKossLOPxbS786WmsesaAWPnpoY6M8aija+ALwNNuWWmyMg
 9SVDV76xJzM36Uq7Kg3QJYTlY04WmPIdJHkCtXWf9g==
 -----END CERTIFICATE-----)";
 
-struct PairingTest: testing::TestWithParam<std::tuple<pairing_input, pairing_output>> {};
+/**
+ * Keeps pairing tests away from the state file: pairing a client saves and reloads
+ * config::nvhttp.file_state, which the tests must neither read nor write.
+ */
+struct fresh_state_t {
+  bool previous {config::sunshine.flags[config::flag::FRESH_STATE]};
 
+  fresh_state_t() {
+    config::sunshine.flags[config::flag::FRESH_STATE] = true;
+  }
+
+  ~fresh_state_t() {
+    config::sunshine.flags[config::flag::FRESH_STATE] = previous;
+  }
+};
+
+struct PairingTest: testing::TestWithParam<std::tuple<pairing_input, pairing_output>> {
+  fresh_state_t fresh_state;
+};
+
+/// Each pairing phase succeeds or fails as expected for the given PIN and session state.
 TEST_P(PairingTest, Run) {
   auto [input, expected] = GetParam();
 
@@ -224,7 +244,9 @@ INSTANTIATE_TEST_SUITE_P(
   )
 );
 
+/// Calling the pairing phases out of order never reports the client as paired.
 TEST(PairingTest, OutOfOrderCalls) {
+  fresh_state_t fresh_state;
   boost::property_tree::ptree tree;
 
   setup(PRIVATE_KEY, PUBLIC_CERT);

@@ -471,7 +471,7 @@ namespace platf::dxgi {
 
     adapter_t::pointer adapter_p;
     for (int tries = 0; tries < 2; ++tries) {
-      for (int x = 0; factory->EnumAdapters1(x, &adapter_p) != DXGI_ERROR_NOT_FOUND; ++x) {
+      for (int x = 0; SUCCEEDED(factory->EnumAdapters1(x, &adapter_p)); ++x) {
         dxgi::adapter_t adapter_tmp {adapter_p};
 
         DXGI_ADAPTER_DESC1 adapter_desc;
@@ -482,7 +482,7 @@ namespace platf::dxgi {
         }
 
         dxgi::output_t::pointer output_p;
-        for (int y = 0; adapter_tmp->EnumOutputs(y, &output_p) != DXGI_ERROR_NOT_FOUND; ++y) {
+        for (int y = 0; SUCCEEDED(adapter_tmp->EnumOutputs(y, &output_p)); ++y) {
           dxgi::output_t output_tmp {output_p};
 
           DXGI_OUTPUT_DESC desc;
@@ -1052,7 +1052,7 @@ namespace platf {
     }
 
     dxgi::adapter_t adapter;
-    for (int x = 0; factory->EnumAdapters1(x, &adapter) != DXGI_ERROR_NOT_FOUND; ++x) {
+    for (int x = 0; SUCCEEDED(factory->EnumAdapters1(x, &adapter)); ++x) {
       DXGI_ADAPTER_DESC1 adapter_desc;
       adapter->GetDesc1(&adapter_desc);
 
@@ -1069,7 +1069,7 @@ namespace platf {
         << "    ====== OUTPUT ======"sv << std::endl;
 
       dxgi::output_t::pointer output_p {};
-      for (int y = 0; adapter->EnumOutputs(y, &output_p) != DXGI_ERROR_NOT_FOUND; ++y) {
+      for (int y = 0; SUCCEEDED(adapter->EnumOutputs(y, &output_p)); ++y) {
         dxgi::output_t output {output_p};
 
         DXGI_OUTPUT_DESC desc;
@@ -1123,7 +1123,7 @@ namespace platf {
       // Compare physical adapter LUIDs so we only re-probe encoders when GPUs actually change.
       std::vector<uint64_t> adapter_luids;
       dxgi::adapter_t adapter;
-      for (UINT i = 0; factory->EnumAdapters1(i, &adapter) != DXGI_ERROR_NOT_FOUND; ++i) {
+      for (UINT i = 0; SUCCEEDED(factory->EnumAdapters1(i, &adapter)); ++i) {
         DXGI_ADAPTER_DESC1 desc;
         if (SUCCEEDED(adapter->GetDesc1(&desc)) && !(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) {
           uint64_t luid = (static_cast<uint64_t>(static_cast<uint32_t>(desc.AdapterLuid.HighPart)) << 32) |
