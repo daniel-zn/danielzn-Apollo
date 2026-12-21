@@ -85,6 +85,8 @@ LONG changeDisplaySettings2(const wchar_t* deviceName, int width, int height, in
 	bool bVirtualDisplayAlreadyAdded = false;
 	std::string sDisplayOutput;
 
+	// The isolation move's result, reported when the mode change itself succeeds
+	LONG isolationStatus = ERROR_SUCCESS;
 	if (bApplyIsolated == true)
 	{
 		for (UINT32 i = 0; i < pathCount; i++) {
@@ -177,7 +179,7 @@ LONG changeDisplaySettings2(const wchar_t* deviceName, int width, int height, in
 
 		// Apply the changes only if the virtual display was found
 		if( bVirtualDisplayAlreadyAdded == true ) {
-			LONG status = SetDisplayConfig(
+			isolationStatus = SetDisplayConfig(
 				pathCount,
 				pathArray.data(),
 				modeCount,
@@ -186,7 +188,7 @@ LONG changeDisplaySettings2(const wchar_t* deviceName, int width, int height, in
 				| SDC_USE_SUPPLIED_DISPLAY_CONFIG
 				| SDC_SAVE_TO_DATABASE
 			);
-			if (status != ERROR_SUCCESS) {
+			if (isolationStatus != ERROR_SUCCESS) {
 				wprintf(L"[SUDOVDA] Failed to apply display settings.\n");
 			} else {
 				wprintf(L"[SUDOVDA] Display settings updated successfully.\n");
@@ -251,7 +253,7 @@ LONG changeDisplaySettings2(const wchar_t* deviceName, int width, int height, in
 						wprintf(L"[SUDOVDA] Display settings updated successfully.\n");
 					}
 
-					return status;
+					return status != ERROR_SUCCESS ? status : isolationStatus;
 				}
 			}
 

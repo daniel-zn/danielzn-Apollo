@@ -1,4 +1,5 @@
 #include "utils.h"
+#include "misc.h"
 
 #include <unordered_map>
 
@@ -224,6 +225,8 @@ test_no_access_to_ccd_api() {
 	// Here we are supplying the retrieved display data back to SetDisplayConfig (with VALIDATE flag only, so that we make no actual changes).
 	// Unless something is really broken on Windows, this call should never fail under normal circumstances - the configuration is 100% correct, since it was
 	// provided by Windows.
+	// Ask from the input desktop, where the display setters run, so a thread left on another desktop doesn't read as a lock.
+	platf::input_desktop_scope_t on_input_desktop;
 	const UINT32 flags { SDC_VALIDATE | SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_VIRTUAL_MODE_AWARE };
 	const LONG result { SetDisplayConfig(paths.size(), paths.data(), modes.size(), modes.data(), flags) };
 
