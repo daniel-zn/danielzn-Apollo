@@ -414,7 +414,10 @@ namespace proc {
           // Don't change display settings when no params are given
           if (launch_session->width && launch_session->height && launch_session->fps) {
             // Apply display settings
-            VDISPLAY::changeDisplaySettings(vdisplayName.c_str(), render_width, render_height, target_fps);
+            const LONG result = VDISPLAY::changeDisplaySettings(vdisplayName.c_str(), render_width, render_height, target_fps);
+            BOOST_LOG(info) << "Virtual display "sv << platf::to_utf8(vdisplayName) << " runs at "sv << mode_text(read_mode(vdisplayName)) << " for client ["sv
+                            << launch_session->device_name << "], asked for "sv << std::format("{}x{}@{:.3f}Hz", render_width, render_height, target_fps / 1000.0)
+                            << " (Windows returned "sv << result << ')';
           }
 
           // Check the ISOLATED DISPLAY configuration setting and rearrange the displays
@@ -835,23 +838,26 @@ namespace proc {
       return;
     }
 
+    // Returns Windows' result for the mode change (0 when it took it)
     auto set_mode = [&]() {
-      VDISPLAY::changeDisplaySettings(display_name_w.c_str(), render_width, render_height, target_fps);
+      LONG result = VDISPLAY::changeDisplaySettings(display_name_w.c_str(), render_width, render_height, target_fps);
       if (config::video.isolated_virtual_display_option == true) {
         VDISPLAY::changeDisplaySettings2(display_name_w.c_str(), render_width, render_height, target_fps, true);
       }
+      return result;
     };
 
     if (step == display_switch::step_e::change_in_place) {
       BOOST_LOG(info) << "Virtual display "sv << display_name << " runs at "sv << mode_text(now) << "; client ["sv << client << "] resumed at "sv
                       << mode_str << ", changing the mode in place"sv;
-      set_mode();
+      const LONG result = set_mode();
       step = display_switch::after_in_place(mode_held(display_name_w, render_width, render_height, target_fps, now));
       if (step == display_switch::step_e::keep) {
         BOOST_LOG(info) << "Virtual display "sv << display_name << " now runs at "sv << mode_str << " for client ["sv << client << ']';
       } else {
-        // The display can't take this mode (odd sizes, a locked desktop) or fell back: recreate it with the mode as its own
-        BOOST_LOG(info) << "Virtual display mode change didn't hold (reads back "sv << mode_text(now) << "), recreating the virtual display at "sv << mode_str;
+        // The display can't take this mode (odd sizes) or fell back: recreate it with the mode as its own
+        BOOST_LOG(info) << "Virtual display mode change didn't hold (Windows returned "sv << result << ", reads back "sv << mode_text(now)
+                        << "), recreating the virtual display at "sv << mode_str;
       }
     } else {
       // Another client: a new display, so nothing of the previous client's mode carries over
@@ -884,13 +890,13 @@ namespace proc {
       display_name = platf::to_utf8(vdisplayName);
       config::video.output_name = display_device::map_display_name(display_name);
       BOOST_LOG(info) << "Virtual display recreated at "sv << display_name << " (reads "sv << mode_text(read_mode(display_name_w)) << "), setting "sv << mode_str;
-      set_mode();
+      const LONG result = set_mode();
 
       if (mode_held(display_name_w, render_width, render_height, target_fps, now)) {
         BOOST_LOG(info) << "Virtual display "sv << display_name << " now runs at "sv << mode_str << " for client ["sv << client << ']';
       } else {
         BOOST_LOG(warning) << "Virtual display "sv << display_name << " runs at "sv << mode_text(now) << ", not the "sv << mode_str << " client ["sv
-                           << client << "] asked for, even after recreating it"sv;
+                           << client << "] asked for, even after recreating it (Windows returned "sv << result << ')';
       }
     }
 

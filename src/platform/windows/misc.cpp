@@ -270,6 +270,27 @@ namespace platf {
     return hDesk;
   }
 
+  input_desktop_scope_t::input_desktop_scope_t() {
+    input = OpenInputDesktop(DF_ALLOWOTHERACCOUNTHOOK, FALSE, GENERIC_ALL);
+    if (!input) {
+      return;
+    }
+    previous = GetThreadDesktop(GetCurrentThreadId());
+    if (!SetThreadDesktop(input)) {
+      BOOST_LOG(warning) << "Can't move the thread to the input desktop for a display change [0x"sv << util::hex(GetLastError()).to_string_view() << ']';
+      previous = nullptr;
+    }
+  }
+
+  input_desktop_scope_t::~input_desktop_scope_t() {
+    if (previous) {
+      SetThreadDesktop(previous);
+    }
+    if (input) {
+      CloseDesktop(input);
+    }
+  }
+
   void print_status(const std::string_view &prefix, HRESULT status) {
     char err_string[1024];
 

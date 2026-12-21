@@ -12,6 +12,7 @@
 #include <physicalmonitorenumerationapi.h>
 #include <dxgi1_6.h>
 
+#include "misc.h"
 #include "virtual_display.h"
 
 using namespace SUDOVDA;
@@ -62,6 +63,7 @@ LONG getDeviceSettings(const wchar_t* deviceName, DEVMODEW& devMode) {
 }
 
 LONG changeDisplaySettings2(const wchar_t* deviceName, int width, int height, int refresh_rate, bool bApplyIsolated) {
+	platf::input_desktop_scope_t on_input_desktop;
 	UINT32 pathCount = 0;
 	UINT32 modeCount = 0;
 	if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount, &modeCount)) {
@@ -263,6 +265,7 @@ LONG changeDisplaySettings2(const wchar_t* deviceName, int width, int height, in
 }
 
 LONG changeDisplaySettings(const wchar_t* deviceName, int width, int height, int refresh_rate) {
+	platf::input_desktop_scope_t on_input_desktop;
 	DEVMODEW devMode = {};
 	devMode.dmSize = sizeof(devMode);
 
@@ -328,6 +331,7 @@ std::wstring getPrimaryDisplay() {
 }
 
 bool setPrimaryDisplay(const wchar_t* primaryDeviceName) {
+	platf::input_desktop_scope_t on_input_desktop;
 	DEVMODEW primaryDevMode{};
 	if (!getDeviceSettings(primaryDeviceName, primaryDevMode)) {
 		return false;
@@ -496,6 +500,7 @@ bool getDisplayScaleByName(const wchar_t* displayName, int& minRel, int& curRel,
 }
 
 bool setDisplayScaleByName(const wchar_t* displayName, int scaleRel) {
+	platf::input_desktop_scope_t on_input_desktop;
 	LUID adapterId;
 	uint32_t sourceId;
 	if (!findDisplaySource(displayName, adapterId, sourceId)) {
@@ -605,6 +610,7 @@ bool getDisplayHDR(const LUID& adapterLuid, const wchar_t* displayName) {
 }
 
 bool setDisplayHDR(const LUID& adapterId, const uint32_t& targetId, bool enableAdvancedColor) {
+	platf::input_desktop_scope_t on_input_desktop;
 	DISPLAYCONFIG_SET_ADVANCED_COLOR_STATE setHdrInfo = {};
 	setHdrInfo.header.type = DISPLAYCONFIG_DEVICE_INFO_SET_ADVANCED_COLOR_STATE;
 	setHdrInfo.header.size = sizeof(setHdrInfo);

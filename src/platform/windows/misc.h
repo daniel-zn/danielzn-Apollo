@@ -16,6 +16,26 @@ namespace platf {
   void print_status(const std::string_view &prefix, HRESULT status);
   HDESK syncThreadDesktop();
 
+  /**
+   * @brief Puts the calling thread on the input desktop while it lives, then back on the desktop it was on.
+   *
+   * Windows refuses display changes (ChangeDisplaySettingsEx, SetDisplayConfig, DisplayConfigSetDeviceInfo) from a
+   * thread whose desktop isn't the input desktop. syncThreadDesktop() leaves the HTTPS thread on the input desktop
+   * of the moment a stream starts, Winlogon at the sign-in screen, so after signing in every display change it made
+   * there failed. Open one around each display change.
+   */
+  class input_desktop_scope_t {
+  public:
+    input_desktop_scope_t();
+    ~input_desktop_scope_t();
+    input_desktop_scope_t(const input_desktop_scope_t &) = delete;
+    input_desktop_scope_t &operator=(const input_desktop_scope_t &) = delete;
+
+  private:
+    HDESK previous {nullptr};
+    HDESK input {nullptr};
+  };
+
   int64_t qpc_counter();
 
   std::chrono::nanoseconds qpc_time_difference(int64_t performance_counter1, int64_t performance_counter2);
