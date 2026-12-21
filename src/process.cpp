@@ -423,7 +423,10 @@ namespace proc {
           // Check the ISOLATED DISPLAY configuration setting and rearrange the displays
           if (config::video.isolated_virtual_display_option == true) {
             // Apply the isolated display settings
-            VDISPLAY::changeDisplaySettings2(vdisplayName.c_str(), render_width, render_height, target_fps, true);
+            const LONG result = VDISPLAY::changeDisplaySettings2(vdisplayName.c_str(), render_width, render_height, target_fps, true);
+            if (result != ERROR_SUCCESS) {
+              BOOST_LOG(warning) << "Isolating virtual display "sv << platf::to_utf8(vdisplayName) << " failed (Windows returned "sv << result << ')';
+            }
           }
 
           // Set virtual_display to true when everything went fine
@@ -838,11 +841,14 @@ namespace proc {
       return;
     }
 
-    // Returns Windows' result for the mode change (0 when it took it)
+    // Returns Windows' result for the mode change (0 when it took it, else the first failure)
     auto set_mode = [&]() {
       LONG result = VDISPLAY::changeDisplaySettings(display_name_w.c_str(), render_width, render_height, target_fps);
       if (config::video.isolated_virtual_display_option == true) {
-        VDISPLAY::changeDisplaySettings2(display_name_w.c_str(), render_width, render_height, target_fps, true);
+        const LONG isolated = VDISPLAY::changeDisplaySettings2(display_name_w.c_str(), render_width, render_height, target_fps, true);
+        if (result == ERROR_SUCCESS) {
+          result = isolated;
+        }
       }
       return result;
     };

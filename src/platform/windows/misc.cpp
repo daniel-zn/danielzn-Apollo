@@ -251,12 +251,20 @@ namespace platf {
     return local_ip;
   }
 
-  HDESK syncThreadDesktop() {
-    auto hDesk = OpenInputDesktop(DF_ALLOWOTHERACCOUNTHOOK, FALSE, GENERIC_ALL);
-    if (!hDesk) {
-      auto err = GetLastError();
-      BOOST_LOG(error) << "Failed to Open Input Desktop [0x"sv << util::hex(err).to_string_view() << ']';
+  namespace {
+    HDESK open_input_desktop() {
+      auto hDesk = OpenInputDesktop(DF_ALLOWOTHERACCOUNTHOOK, FALSE, GENERIC_ALL);
+      if (!hDesk) {
+        auto err = GetLastError();
+        BOOST_LOG(error) << "Failed to Open Input Desktop [0x"sv << util::hex(err).to_string_view() << ']';
+      }
+      return hDesk;
+    }
+  }  // namespace
 
+  HDESK syncThreadDesktop() {
+    auto hDesk = open_input_desktop();
+    if (!hDesk) {
       return nullptr;
     }
 
@@ -271,7 +279,7 @@ namespace platf {
   }
 
   input_desktop_scope_t::input_desktop_scope_t() {
-    input = OpenInputDesktop(DF_ALLOWOTHERACCOUNTHOOK, FALSE, GENERIC_ALL);
+    input = open_input_desktop();
     if (!input) {
       return;
     }
@@ -283,8 +291,8 @@ namespace platf {
   }
 
   input_desktop_scope_t::~input_desktop_scope_t() {
-    if (previous) {
-      SetThreadDesktop(previous);
+    if (previous && !SetThreadDesktop(previous)) {
+      BOOST_LOG(warning) << "Can't move the thread back to its desktop after a display change [0x"sv << util::hex(GetLastError()).to_string_view() << ']';
     }
     if (input) {
       CloseDesktop(input);
