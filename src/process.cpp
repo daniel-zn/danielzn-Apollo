@@ -846,6 +846,9 @@ namespace proc {
       LONG result = VDISPLAY::changeDisplaySettings(display_name_w.c_str(), render_width, render_height, target_fps);
       if (config::video.isolated_virtual_display_option == true) {
         const LONG isolated = VDISPLAY::changeDisplaySettings2(display_name_w.c_str(), render_width, render_height, target_fps, true);
+        if (isolated != ERROR_SUCCESS) {
+          BOOST_LOG(warning) << "Isolating virtual display "sv << display_name << " failed (Windows returned "sv << isolated << ')';
+        }
         if (result == ERROR_SUCCESS) {
           result = isolated;
         }
