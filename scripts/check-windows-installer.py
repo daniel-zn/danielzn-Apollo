@@ -49,6 +49,7 @@ REQUIRED_NOTICE_FILES = [
     "licenses/x264-COPYING.txt",
     "licenses/x265-COPYING.txt",
     "licenses/json11-LICENSE.txt",
+    "licenses/AMF-LICENSE.txt",
     "licenses/libidn2-COPYING.txt",
     "licenses/libidn2-COPYING.LESSERv3.txt",
     "licenses/libidn2-COPYINGv2.txt",
@@ -221,6 +222,30 @@ def load_files(target: Path, sevenzip: str | None) -> tuple[dict[str, bytes], te
     raise RuntimeError(f"Unsupported input: {target}")
 
 
+def check_provenance_notices(content: bytes) -> list[str]:
+    """Verify THIRD_PARTY_NOTICES.txt pins the exact build-deps recipe and codec SHAs."""
+    text = content.decode("utf-8", errors="replace")
+    errors = []
+    required_refs = [
+        ("build-deps master recipe", "c0a89a80c399dcdd25fa7357d5799c0c7988d547"),
+        ("build-deps dist", "a9a7f86328963837e30e21c8901faba00fe81542"),
+        ("x264 submodule", "b35605ace3ddf7c1a5d67a2eb553f034aef41d55"),
+        ("x265_git submodule", "1d117bed4747758b51bd2c124d738527e30392cb"),
+        ("FFmpeg submodule", "6400860b9d4bec5ace91ec3a5e43ad76f9660579"),
+        ("SVT-AV1 submodule", "efc905a7c2ed155b3654d7968173622734eeb0c0"),
+        ("AMF submodule", "16f7d73e0b45c473e903e46981ed0b91efc4c091"),
+        ("nv-codec-headers submodule", "22441b505d9d9afc1e3002290820909846c24bdc"),
+        ("x265 json11 patch", "patches/FFmpeg/x265_git/02-uint8_t-undefined.patch"),
+    ]
+    for label, ref in required_refs:
+        if ref not in text:
+            errors.append(f"THIRD_PARTY_NOTICES.txt missing pinned {label}: {ref}")
+    for wrong_ref in ("0480cb05", "b81f650e"):
+        if wrong_ref in text:
+            errors.append(f"THIRD_PARTY_NOTICES.txt still cites superseded wrong SHA: {wrong_ref}")
+    return errors
+
+
 def check_install_bat(content: bytes) -> list[str]:
     text = content.decode("utf-8", errors="replace")
     errors = []
@@ -324,6 +349,10 @@ def main() -> int:
                 errors.append(f"MISSING notice/license file: {req}")
             elif len(entry[1].strip()) == 0:
                 errors.append(f"EMPTY notice/license file: {req}")
+
+        notices_entry = lower_map.get("third_party_notices.txt")
+        if notices_entry is not None:
+            errors.extend(check_provenance_notices(notices_entry[1]))
 
         if args.nsis_script is not None:
             errors.extend(check_nsis_script(args.nsis_script))

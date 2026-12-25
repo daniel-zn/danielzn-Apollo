@@ -152,56 +152,66 @@ file(DOWNLOAD
         EXPECTED_HASH SHA256=aaa1f349028a59432eb00222b8ddfe4d2ccebdce04cf8348dcb8d41b7068107b
         TIMEOUT 30
 )
-# FFmpeg 6400860 (exact commit embedded in build-deps libavutil.a/libavcodec.a, --enable-gpl)
+# Codec library licenses pinned to LizardByte/build-deps master recipe c0a89a80c399dcdd25fa7357d5799c0c7988d547
+# (publishes branchless dist commit a9a7f86328963837e30e21c8901faba00fe81542 via .github/workflows/ci.yml:569-588)
+# FFmpeg 6400860b9d4bec5ace91ec3a5e43ad76f9660579 (--enable-gpl; matches libavutil.a/libavcodec.a)
 file(DOWNLOAD
-        "https://raw.githubusercontent.com/FFmpeg/FFmpeg/6400860/COPYING.GPLv2"
+        "https://raw.githubusercontent.com/FFmpeg/FFmpeg/6400860b9d4bec5ace91ec3a5e43ad76f9660579/COPYING.GPLv2"
         "${LICENSES_STAGE_DIR}/ffmpeg-COPYING.GPLv2.txt"
         EXPECTED_HASH SHA256=8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643
         TIMEOUT 30
 )
 file(DOWNLOAD
-        "https://raw.githubusercontent.com/FFmpeg/FFmpeg/6400860/COPYING.LGPLv2.1"
+        "https://raw.githubusercontent.com/FFmpeg/FFmpeg/6400860b9d4bec5ace91ec3a5e43ad76f9660579/COPYING.LGPLv2.1"
         "${LICENSES_STAGE_DIR}/ffmpeg-COPYING.LGPLv2.1.txt"
         EXPECTED_HASH SHA256=b634ab5640e258563c536e658cad87080553df6f34f62269a21d554844e58bfe
         TIMEOUT 30
 )
 file(DOWNLOAD
-        "https://raw.githubusercontent.com/FFmpeg/FFmpeg/6400860/LICENSE.md"
+        "https://raw.githubusercontent.com/FFmpeg/FFmpeg/6400860b9d4bec5ace91ec3a5e43ad76f9660579/LICENSE.md"
         "${LICENSES_STAGE_DIR}/ffmpeg-LICENSE.md"
         EXPECTED_HASH SHA256=cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2
         TIMEOUT 30
 )
-# SVT-AV1 v3.0.2 (exact tag embedded in build-deps libSvtAv1Enc.a)
+# SVT-AV1 v3.0.2 (exact build-deps submodule commit efc905a7c2ed155b3654d7968173622734eeb0c0)
 file(DOWNLOAD
-        "https://raw.githubusercontent.com/AOMediaCodec/SVT-AV1/v3.0.2/LICENSE.md"
+        "https://raw.githubusercontent.com/LizardByte-infrastructure/SVT-AV1/efc905a7c2ed155b3654d7968173622734eeb0c0/LICENSE.md"
         "${LICENSES_STAGE_DIR}/SVT-AV1-LICENSE.md"
         EXPECTED_HASH SHA256=0acc2fcb27472bdc9aaf8b71f37055bbdac4f54671b7d922f241bd7fcd0dd3e6
         TIMEOUT 30
 )
 file(DOWNLOAD
-        "https://raw.githubusercontent.com/AOMediaCodec/SVT-AV1/v3.0.2/PATENTS.md"
+        "https://raw.githubusercontent.com/LizardByte-infrastructure/SVT-AV1/efc905a7c2ed155b3654d7968173622734eeb0c0/PATENTS.md"
         "${LICENSES_STAGE_DIR}/SVT-AV1-PATENTS.md"
         EXPECTED_HASH SHA256=20678ab10402659106dc4c147c97b2a6e94b5c0695415e15a8f195ebc3547922
         TIMEOUT 30
 )
-# x264 / x265 / json11 (build-deps dist a9a7f86 does not record exact x264/x265 commit SHAs;
-# these pinned upstream license texts cover X264_BUILD 165, X265_BUILD 215, and x265 dynamicHDR10's bundled json11)
+# x264 (X264_BUILD 165, exact build-deps submodule commit b35605ace3ddf7c1a5d67a2eb553f034aef41d55)
 file(DOWNLOAD
-        "https://code.videolan.org/videolan/x264/-/raw/0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee/COPYING"
+        "https://raw.githubusercontent.com/LizardByte-infrastructure/x264/b35605ace3ddf7c1a5d67a2eb553f034aef41d55/COPYING"
         "${LICENSES_STAGE_DIR}/x264-COPYING.txt"
         EXPECTED_HASH SHA256=32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670
         TIMEOUT 30
 )
+# x265 v4.1 (X265_BUILD 215, exact build-deps submodule commit 1d117bed4747758b51bd2c124d738527e30392cb)
+# and x265 source/dynamicHDR10/json11 bundled inside libhdr10plus.a
 file(DOWNLOAD
-        "https://bitbucket.org/multicoreware/x265_git/raw/b81f650e21e8aacbe6a9ad04ce14aefc05b932c0/COPYING"
+        "https://raw.githubusercontent.com/LizardByte-infrastructure/x265_git/1d117bed4747758b51bd2c124d738527e30392cb/COPYING"
         "${LICENSES_STAGE_DIR}/x265-COPYING.txt"
         EXPECTED_HASH SHA256=d8afb1bcc7a2cfc603683b168d6987ef0a48e59e0da3693bf55c5d33b67e2b49
         TIMEOUT 30
 )
 file(DOWNLOAD
-        "https://raw.githubusercontent.com/dropbox/json11/2df9473fb3605980db55ecddf34392a2e832ad35/LICENSE.txt"
+        "https://raw.githubusercontent.com/LizardByte-infrastructure/x265_git/1d117bed4747758b51bd2c124d738527e30392cb/source/dynamicHDR10/json11/LICENSE.txt"
         "${LICENSES_STAGE_DIR}/json11-LICENSE.txt"
         EXPECTED_HASH SHA256=950e288a2548cb33f6a90d23958806b0803f510ab17c600d661619a73ae3a6c8
+        TIMEOUT 30
+)
+# AMD AMF headers (exact build-deps submodule commit 16f7d73e0b45c473e903e46981ed0b91efc4c091)
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/AMF/16f7d73e0b45c473e903e46981ed0b91efc4c091/LICENSE.txt"
+        "${LICENSES_STAGE_DIR}/AMF-LICENSE.txt"
+        EXPECTED_HASH SHA256=eb297397aaa455b5668ab67d216b83828466152dab123fa92384c6ec16b74170
         TIMEOUT 30
 )
 # libidn2 v2.3.8 (statically linked via MSYS2 libcurl; MSYS2 package omits license files)
@@ -272,6 +282,7 @@ install(FILES
         "${LICENSES_STAGE_DIR}/x264-COPYING.txt"
         "${LICENSES_STAGE_DIR}/x265-COPYING.txt"
         "${LICENSES_STAGE_DIR}/json11-LICENSE.txt"
+        "${LICENSES_STAGE_DIR}/AMF-LICENSE.txt"
         "${LICENSES_STAGE_DIR}/libidn2-COPYING.txt"
         "${LICENSES_STAGE_DIR}/libidn2-COPYING.LESSERv3.txt"
         "${LICENSES_STAGE_DIR}/libidn2-COPYINGv2.txt"

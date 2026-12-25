@@ -15,7 +15,7 @@ are installed in this directory (`LICENSE`, `NOTICE`), in
   packaging and driver installation scripts) is offered at:
   https://github.com/daniel-zn/danielzn-Apollo
   Upstream base: https://github.com/ClassicOldSong/Apollo
-  Prebuilt codec dependencies: https://github.com/LizardByte/build-deps (commit `a9a7f86328963837e30e21c8901faba00fe81542`).
+  Prebuilt codec dependencies: https://github.com/LizardByte/build-deps (`master` recipe commit `c0a89a80c399dcdd25fa7357d5799c0c7988d547`, corresponding to branchless `dist` commit `a9a7f86328963837e30e21c8901faba00fe81542`).
   **Release requirement:** before publishing any binary installer, the exact
   commit/tag used to build that binary must be pushed and publicly accessible
   at https://github.com/daniel-zn/danielzn-Apollo.
@@ -75,21 +75,46 @@ are installed in this directory (`LICENSE`, `NOTICE`), in
 - **libidn2** (MSYS2 `mingw-w64-ucrt-x86_64-libidn2` 2.3.8-1, statically linked via `libcurl`) — GPL-2.0-or-later / LGPL-3.0-or-later, with Unicode TR46 data (`licenses\libidn2-COPYING.txt`, `licenses\libidn2-COPYING.LESSERv3.txt`, `licenses\libidn2-COPYINGv2.txt`, `licenses\libidn2-COPYING.unicode.txt`); pinned upstream tag: https://gitlab.com/libidn/libidn2/-/tree/v2.3.8.
 
 ## Prebuilt Codec Libraries (`third-party/build-deps`)
-`sunshine.exe` statically links prebuilt archives from `LizardByte/build-deps`
-(https://github.com/LizardByte/build-deps, commit `a9a7f86328963837e30e21c8901faba00fe81542`):
+`sunshine.exe` statically links prebuilt Windows-AMD64 archives from
+`LizardByte/build-deps` `dist` commit `a9a7f86328963837e30e21c8901faba00fe81542`
+(`2025-07-12T04:54:44Z`, `"ci(freebsd): use all processors for aarch64 vm (#466)"`;
+note the `dist` branch no longer exists on GitHub, so this SHA is branchless).
+Its corresponding `master` build recipe and patch set are anchored at commit
+**`c0a89a80c399dcdd25fa7357d5799c0c7988d547`** (`2025-07-12T03:19:49Z`, same
+PR `#466` commit message published by `.github/workflows/ci.yml:569-588`;
+GitHub Actions run logs for `c0a89a80c3` are no longer retained).
+
+Exact submodule pins in `LizardByte/build-deps@c0a89a80c399dcdd25fa7357d5799c0c7988d547`:
 - **FFmpeg** (`libavcodec`, `libavutil`, `libswscale`, `libcbs`) — **GPL-2.0-or-later** (`--enable-gpl`, `licenses\ffmpeg-COPYING.GPLv2.txt`, `licenses\ffmpeg-COPYING.LGPLv2.1.txt`, `licenses\ffmpeg-LICENSE.md`).
-  - Verified commit embedded in `libavutil.a`: `6400860` (`https://github.com/FFmpeg/FFmpeg/commit/6400860`, `libavutil 59.39.100`).
+  - Pinned commit (also embedded in `libavutil.a`): `6400860b9d4bec5ace91ec3a5e43ad76f9660579` (`https://github.com/FFmpeg/FFmpeg/commit/6400860b9d4bec5ace91ec3a5e43ad76f9660579`, `libavutil 59.39.100`).
   - Exact configure line embedded in `libavcodec.a`:
     `--prefix=/d/a/build-deps/build-deps/build/FFmpeg --pkg-config=/d/a/_temp/msys64/usr/bin/pkg-config.exe --extra-cflags=' -w' --extra-cxxflags=' -w' --cc='D:/a/_temp/msys64/ucrt64/bin/cc.exe' --cxx='D:/a/_temp/msys64/ucrt64/bin/c++.exe' --ar='D:/a/_temp/msys64/ucrt64/bin/ar.exe' --ranlib='D:/a/_temp/msys64/ucrt64/bin/ranlib.exe' --pkg-config-flags=--static --extra-cflags=-I/d/a/build-deps/build-deps/build/usr/local/include --extra-cflags=-I/d/a/build-deps/build-deps/build/x264/include --extra-ldflags=-L/d/a/build-deps/build-deps/build/usr/local/lib --extra-ldflags=-L/d/a/build-deps/build-deps/build/x264/lib --extra-libs='-lpthread -lm' --disable-all --disable-autodetect --disable-iconv --enable-gpl --enable-static --enable-avcodec --enable-avutil --enable-bsfs --enable-swscale --enable-amf --enable-encoder='h264_amf,hevc_amf,av1_amf' --enable-encoder='h264_mf,hevc_mf' --enable-mediafoundation --enable-cuda --enable-encoder='h264_nvenc,hevc_nvenc,av1_nvenc' --enable-ffnvcodec --enable-nvenc --enable-libsvtav1 --enable-encoder=libsvtav1 --enable-libx264 --enable-encoder=libx264 --enable-libx265 --enable-encoder=libx265 --enable-d3d11va --enable-encoder='h264_qsv,hevc_qsv,av1_qsv' --enable-libvpl`
 - **SVT-AV1** (`libSvtAv1Enc`) — BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0 (`licenses\SVT-AV1-LICENSE.md`, `licenses\SVT-AV1-PATENTS.md`).
-  - Verified version embedded in `libSvtAv1Enc.a`: `v3.0.2` (https://gitlab.com/AOMediaCodec/SVT-AV1/-/tags/v3.0.2).
-- **x264** (`libx264`, `X264_BUILD 165`) — **GPL-2.0-or-later** (`licenses\x264-COPYING.txt` pinned from `videolan/x264` commit `0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee`).
-  - **Unverified caveat:** the exact `x264` source commit SHA built inside `LizardByte/build-deps` `a9a7f86` is not embedded in `libx264.a`.
-- **x265** (`libx265`, `X265_BUILD 215`) and **x265 dynamicHDR10** (`libhdr10plus.a`) — **GPL-2.0-or-later** (`licenses\x265-COPYING.txt` pinned from `multicoreware/x265_git` commit `b81f650e21e8aacbe6a9ad04ce14aefc05b932c0`), bundling **dropbox/json11** (`json11.cpp.obj` — MIT, `licenses\json11-LICENSE.txt` pinned from commit `2df9473fb3605980db55ecddf34392a2e832ad35`).
+  - Pinned commit (`v3.0.2`, embedded in `libSvtAv1Enc.a`): `efc905a7c2ed155b3654d7968173622734eeb0c0` (`https://github.com/LizardByte-infrastructure/SVT-AV1/commit/efc905a7c2ed155b3654d7968173622734eeb0c0`).
+- **x264** (`libx264`, `X264_BUILD 165`) — **GPL-2.0-or-later** (`licenses\x264-COPYING.txt`).
+  - Pinned commit: `b35605ace3ddf7c1a5d67a2eb553f034aef41d55` (`https://github.com/LizardByte-infrastructure/x264/commit/b35605ace3ddf7c1a5d67a2eb553f034aef41d55`).
+- **x265** (`libx265`, v4.1, `X265_BUILD 215`) and **x265 dynamicHDR10** (`libhdr10plus.a`) — **GPL-2.0-or-later** (`licenses\x265-COPYING.txt`), bundling **json11** (`json11.cpp.obj` — MIT, `licenses\json11-LICENSE.txt`).
+  - Pinned commit: `1d117bed4747758b51bd2c124d738527e30392cb` (`https://github.com/LizardByte-infrastructure/x265_git/commit/1d117bed4747758b51bd2c124d738527e30392cb`, `source/dynamicHDR10/json11/LICENSE.txt`).
   - Note: `libhdr10plus.a` symbols (`json11.cpp.obj`, `hdr10plus_json_to_frame_*`, `hdr10plus_api_get`) come from x265's built-in `source/dynamicHDR10`, not `quietvoid/hdr10plus_tool`.
-  - **Unverified caveat:** the exact `x265` source commit SHA built inside `LizardByte/build-deps` `a9a7f86` is not embedded in `libx265.a` / `libhdr10plus.a`.
+- **AMD AMF headers** (compiled into FFmpeg AMF encoders) — MIT with standards/FFmpeg notice (`licenses\AMF-LICENSE.txt`).
+  - Pinned commit: `16f7d73e0b45c473e903e46981ed0b91efc4c091` (`https://github.com/GPUOpen-LibrariesAndSDKs/AMF/commit/16f7d73e0b45c473e903e46981ed0b91efc4c091`).
+- **nv-codec-headers** (used in `build-deps` FFmpeg build; matches Apollo submodule) — `22441b505d9d9afc1e3002290820909846c24bdc` (`licenses\nv-codec-headers-LICENSE.txt`).
+
+**Windows-applied patches in `LizardByte/build-deps@c0a89a80c399dcdd25fa7357d5799c0c7988d547`**
+(`BUILD_FFMPEG_ALL_PATCHES=ON` by default; `cmake/ffmpeg/_main.cmake` sets `BUILD_FFMPEG_VAAPI=OFF` on `WIN32`, so VAAPI patches are not applied):
+- `patches/FFmpeg/x265_git/01-cmake-minimum_required.patch`
+- `patches/FFmpeg/x265_git/02-uint8_t-undefined.patch` (modifies `source/dynamicHDR10/json11/json11.cpp`)
+- `patches/FFmpeg/FFmpeg/AMF/01-amf-colorspace.patch`
+- `patches/FFmpeg/FFmpeg/AMF/02-idr-on-amf.patch`
+- `patches/FFmpeg/FFmpeg/AMF/03-amfenc-disable-buffering.patch`
+- `patches/FFmpeg/FFmpeg/AMF/04-amfenc-query-timeout.patch`
+- `patches/FFmpeg/FFmpeg/MF/01-mfenc-lowlatency.patch`
+- `patches/FFmpeg/FFmpeg/cbs/01-explicit-intmath.patch`
+- `patches/FFmpeg/FFmpeg/cbs/02-remove-register.patch`
+- `patches/FFmpeg/FFmpeg/cbs/03-size-specifier.patch`
+- `patches/FFmpeg/FFmpeg/nv-codec-headers/01-nvenc-av1-filler.patch`
 
 ## Open Items Before Public Binary Release
 - Push/tag the exact release commit of `daniel-zn/danielzn-Apollo` publicly so the AGPL-3.0-only §13 / GPL-3.0-only §6 Corresponding Source offer resolves directly.
-- Exact `x264` and `x265` source commits inside `build-deps` `a9a7f86` remain unpinned in the distributed binary headers; confirm from `LizardByte/build-deps` build recipe if complete archive-exact source correspondence is required.
+- `dist` commit `a9a7f86328963837e30e21c8901faba00fe81542` is branchless and GitHub Actions logs for `c0a89a80c3` are expired (linkage is via matching PR `#466` commit message, `ci.yml:569-588`, timestamp +95 min, and matching FFmpeg/SVT-AV1/x264/x265 versions).
 - `SudoVDA.dll` (`1.10.9.289`) has no independent reproducible-build link to `SudoMaker/SudoVDA` commit `a4b09fa2`.
