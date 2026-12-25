@@ -585,6 +585,7 @@
     "license": "License",
     "resources": "Resources",
     "resources_desc": "Resources for Apollo!",
+    "source_code": "Source Code",
     "third_party_notice": "Third Party Notice"
   },
   "troubleshooting": {

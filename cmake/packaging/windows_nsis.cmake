@@ -19,14 +19,25 @@ SET(CPACK_NSIS_EXTRA_INSTALL_COMMANDS
         StrCmp $0 '3010' SudoVDAInstallReboot
         DetailPrint 'ERROR: SudoVDA driver installation failed (exit code: $0).'
         SetErrors
-        IfSilent SudoVDAInstallDone
-        MessageBox MB_OK|MB_ICONEXCLAMATION \
-          'SudoVDA Virtual Display Driver installation failed (exit code: $0). Virtual displays may not work until this is resolved. Check the installer log for details.'
-        Goto SudoVDAInstallDone
+        ; Guard non-numeric/zero values (e.g. nsExec 'error' or 'timeout') so exit code is always non-zero.
+        IntCmp $0 0 SudoVDAFallbackErr SudoVDAFallbackErr 0
+        SetErrorLevel $0
+        Goto SudoVDAReportFail
+        SudoVDAFallbackErr:
+        SetErrorLevel 2
+        SudoVDAReportFail:
+        IfSilent SudoVDAFailAbort
+        MessageBox MB_OK|MB_ICONSTOP \
+          'SudoVDA Virtual Display Driver installation failed (exit code: $0). Installation cannot continue. Check the installer log for details.'
+        SudoVDAFailAbort:
+        Abort
         SudoVDAInstallReboot:
         DetailPrint 'SudoVDA driver installed; a reboot is required to finish setup.'
         SetRebootFlag true
-        IfSilent SudoVDAInstallDone
+        IfSilent 0 SudoVDARebootPrompt
+        SetErrorLevel 3010
+        Goto SudoVDAInstallDone
+        SudoVDARebootPrompt:
         MessageBox MB_OK|MB_ICONINFORMATION \
           'SudoVDA Virtual Display Driver was installed, but a reboot is required to finish setup.'
         SudoVDAInstallOk:

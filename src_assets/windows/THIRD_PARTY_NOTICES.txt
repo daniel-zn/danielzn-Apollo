@@ -5,16 +5,27 @@ notices distributed in the Apollo Windows installer. Verbatim license texts
 are installed in this directory (`LICENSE`, `NOTICE`), in
 `assets\web\assets\fonts\OFL.txt`, and in the `licenses\` directory.
 
-## Project and Trademark Notices
-- **Apollo / Sunshine** — GPL-3.0-or-later (`LICENSE`).
+## Project, Fork, and Corresponding Source
+- **Apollo / Sunshine** — **GPL-3.0-only** (`LICENSE`, matches `CMakeLists.txt`).
 - **Steam trademark notice** (`assets\steam.png`) — Valve Corporation (`NOTICE`).
+- **Corresponding Source (GPL-3.0-only §6 and AGPL-3.0-only §13):**
+  Because this build statically links `libdisplaydevice` (`AGPL-3.0-only`) and
+  serves `@lizardbyte/shared-web` (`AGPL-3.0-only`) via the web UI, the complete
+  Corresponding Source for this modified combined work (including Windows
+  packaging and driver installation scripts) is offered at:
+  https://github.com/daniel-zn/danielzn-Apollo
+  Upstream base: https://github.com/ClassicOldSong/Apollo
+  Prebuilt codec dependencies: https://github.com/LizardByte/build-deps (commit `a9a7f86328963837e30e21c8901faba00fe81542`).
+  **Release requirement:** before publishing any binary installer, the exact
+  commit/tag used to build that binary must be pushed and publicly accessible
+  at https://github.com/daniel-zn/danielzn-Apollo.
 
 ## Bundled Drivers and Utilities
 - **SudoVDA (`drivers\sudovda\SudoVDA.dll`, `SudoVDA.inf`, `sudovda.cat`, `sudovda.cer`)**
-  - Upstream source: https://github.com/SudoMaker/SudoVDA (commit `a4b09fa2aa731a964d0cb5d139cb1e6240e4da12`)
-  - Binary source: official `ClassicOldSong/Apollo` release `v0.4.6` (`Apollo-0.4.6.exe`)
+  - Upstream source: https://github.com/SudoMaker/SudoVDA (commit `a4b09fa2aa731a964d0cb5d139cb1e6240e4da12`; **unverified caveat:** no independent reproducible-build proof links this exact commit to binary `1.10.9.289`).
+  - Binary source: official `ClassicOldSong/Apollo` release `v0.4.6` (`Apollo-0.4.6.exe`).
   - License: MIT and CC0/Public Domain for author changes (`licenses\SudoVDA-README.md`), built on Microsoft Windows Driver Samples (`microsoft/Windows-driver-samples`, commit `bc620750290b6bd463a8168ade5e54255ab9cac7`) under the Microsoft Public License (MS-PL, `licenses\SudoVDA-MS-PL.txt`).
-  - Note: `SudoVDA.dll` is a standalone UMDF display driver package installed via `SudoVDA.inf` and is not linked into `sunshine.exe`.
+  - Note: `SudoVDA.dll` is a standalone UMDF display driver package installed via `SudoVDA.inf` and is not linked into `sunshine.exe`. The repository's `third-party/sudovda/sudovda.h` and `sudovda-ioctl.h` carry no inline copyright/license header.
 - **nefcon / `nefconc.exe` (`drivers\sudovda\nefconc.exe`, v1.12.0)**
   - Upstream release: https://github.com/nefarius/nefcon/releases/tag/v1.12.0
   - License: MIT (`licenses\nefcon-LICENSE.txt`).
@@ -32,14 +43,16 @@ are installed in this directory (`LICENSE`, `NOTICE`), in
 - **qrcode.min.js** (`davidshimjs/qrcodejs`, commit `04f46c6a0708418cb7b96fc563eacae0fbf77674`) — MIT (`licenses\qrcodejs-LICENSE.txt`).
 - **Orbix font** (`assets\web\assets\fonts\Orbix-Regular.woff2`) — SIL OFL 1.1 (`assets\web\assets\fonts\OFL.txt`).
 
-## Repository Submodules Linked into Windows Binaries
+## Repository Submodules Linked or Compiled on Windows
 - **moonlight-common-c** — GPL-3.0 (`licenses\moonlight-common-c-LICENSE.txt`).
 - **ENet** — MIT (`licenses\enet-LICENSE.txt`).
 - **Simple-Web-Server** — MIT (`licenses\Simple-Web-Server-LICENSE.txt`).
-- **libdisplaydevice** — AGPL-3.0-only (`licenses\libdisplaydevice-LICENSE.txt`).
+- **libdisplaydevice** (`f31e46d8736fa6932d34c1417111e60ca507b29f`) — AGPL-3.0-only (`licenses\libdisplaydevice-LICENSE.txt`).
 - **nanors** — MIT (`licenses\nanors-LICENSE.txt`).
 - **tray** — MIT (`licenses\tray-LICENSE.txt`).
 - **ViGEmClient** — MIT (`licenses\ViGEmClient-LICENSE.txt`).
+- **nvapi-open-source-sdk** (`cce4e90b629f712ae6eebafac97739bd1196cdef`, `https://github.com/LizardByte/nvapi-open-source-sdk`) — MIT header notice extracted from `nvapi.h` (`licenses\nvapi-open-source-sdk-LICENSE.txt`).
+- **nv-codec-headers** (`22441b505d9d9afc1e3002290820909846c24bdc`, `https://github.com/FFmpeg/nv-codec-headers`) — MIT header notice extracted from `nvEncodeAPI.h` (`licenses\nv-codec-headers-LICENSE.txt`).
 
 ## MSYS2 / System Dependencies (Dynamic and Static)
 - **zlib (`zlib1.dll`)** — Zlib (`licenses\zlib-LICENSE.txt`).
@@ -59,17 +72,24 @@ are installed in this directory (`LICENSE`, `NOTICE`), in
 - **libunistring** — LGPL-3.0-or-later OR GPL-3.0-or-later (`licenses\libunistring-LICENSE.LIB.txt`).
 - **libssh2** — BSD-3-Clause (`licenses\libssh2-LICENSE.txt`).
 - **zstd** — BSD-3-Clause OR GPL-2.0-or-later (`licenses\zstd-LICENSE.txt`).
-- **libidn2** (MSYS2 `mingw-w64-ucrt-x86_64-libidn2`) — GPL-2.0-or-later / LGPL-3.0-or-later; source: https://www.gnu.org/software/libidn/#libidn2 (no separate license file shipped in the MSYS2 package).
+- **libidn2** (MSYS2 `mingw-w64-ucrt-x86_64-libidn2` 2.3.8-1, statically linked via `libcurl`) — GPL-2.0-or-later / LGPL-3.0-or-later, with Unicode TR46 data (`licenses\libidn2-COPYING.txt`, `licenses\libidn2-COPYING.LESSERv3.txt`, `licenses\libidn2-COPYINGv2.txt`, `licenses\libidn2-COPYING.unicode.txt`); pinned upstream tag: https://gitlab.com/libidn/libidn2/-/tree/v2.3.8.
 
 ## Prebuilt Codec Libraries (`third-party/build-deps`)
-`sunshine.exe` statically links prebuilt libraries from `LizardByte/build-deps`
-(https://github.com/LizardByte/build-deps, commit `a9a7f86`):
-- **FFmpeg** (`libavcodec`, `libavutil`, `libswscale`, `libcbs`) — https://ffmpeg.org/
-- **x264** (`libx264`) — https://www.videolan.org/developers/x264.html
-- **x265** (`libx265`) — https://www.videolan.org/developers/x265.html
-- **SVT-AV1** (`libSvtAv1Enc`) — https://gitlab.com/AOMediaCodec/SVT-AV1
-- **hdr10plus** (`libhdr10plus`) — https://github.com/quietvoid/hdr10plus_tool
+`sunshine.exe` statically links prebuilt archives from `LizardByte/build-deps`
+(https://github.com/LizardByte/build-deps, commit `a9a7f86328963837e30e21c8901faba00fe81542`):
+- **FFmpeg** (`libavcodec`, `libavutil`, `libswscale`, `libcbs`) — **GPL-2.0-or-later** (`--enable-gpl`, `licenses\ffmpeg-COPYING.GPLv2.txt`, `licenses\ffmpeg-COPYING.LGPLv2.1.txt`, `licenses\ffmpeg-LICENSE.md`).
+  - Verified commit embedded in `libavutil.a`: `6400860` (`https://github.com/FFmpeg/FFmpeg/commit/6400860`, `libavutil 59.39.100`).
+  - Exact configure line embedded in `libavcodec.a`:
+    `--prefix=/d/a/build-deps/build-deps/build/FFmpeg --pkg-config=/d/a/_temp/msys64/usr/bin/pkg-config.exe --extra-cflags=' -w' --extra-cxxflags=' -w' --cc='D:/a/_temp/msys64/ucrt64/bin/cc.exe' --cxx='D:/a/_temp/msys64/ucrt64/bin/c++.exe' --ar='D:/a/_temp/msys64/ucrt64/bin/ar.exe' --ranlib='D:/a/_temp/msys64/ucrt64/bin/ranlib.exe' --pkg-config-flags=--static --extra-cflags=-I/d/a/build-deps/build-deps/build/usr/local/include --extra-cflags=-I/d/a/build-deps/build-deps/build/x264/include --extra-ldflags=-L/d/a/build-deps/build-deps/build/usr/local/lib --extra-ldflags=-L/d/a/build-deps/build-deps/build/x264/lib --extra-libs='-lpthread -lm' --disable-all --disable-autodetect --disable-iconv --enable-gpl --enable-static --enable-avcodec --enable-avutil --enable-bsfs --enable-swscale --enable-amf --enable-encoder='h264_amf,hevc_amf,av1_amf' --enable-encoder='h264_mf,hevc_mf' --enable-mediafoundation --enable-cuda --enable-encoder='h264_nvenc,hevc_nvenc,av1_nvenc' --enable-ffnvcodec --enable-nvenc --enable-libsvtav1 --enable-encoder=libsvtav1 --enable-libx264 --enable-encoder=libx264 --enable-libx265 --enable-encoder=libx265 --enable-d3d11va --enable-encoder='h264_qsv,hevc_qsv,av1_qsv' --enable-libvpl`
+- **SVT-AV1** (`libSvtAv1Enc`) — BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0 (`licenses\SVT-AV1-LICENSE.md`, `licenses\SVT-AV1-PATENTS.md`).
+  - Verified version embedded in `libSvtAv1Enc.a`: `v3.0.2` (https://gitlab.com/AOMediaCodec/SVT-AV1/-/tags/v3.0.2).
+- **x264** (`libx264`, `X264_BUILD 165`) — **GPL-2.0-or-later** (`licenses\x264-COPYING.txt` pinned from `videolan/x264` commit `0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee`).
+  - **Unverified caveat:** the exact `x264` source commit SHA built inside `LizardByte/build-deps` `a9a7f86` is not embedded in `libx264.a`.
+- **x265** (`libx265`, `X265_BUILD 215`) and **x265 dynamicHDR10** (`libhdr10plus.a`) — **GPL-2.0-or-later** (`licenses\x265-COPYING.txt` pinned from `multicoreware/x265_git` commit `b81f650e21e8aacbe6a9ad04ce14aefc05b932c0`), bundling **dropbox/json11** (`json11.cpp.obj` — MIT, `licenses\json11-LICENSE.txt` pinned from commit `2df9473fb3605980db55ecddf34392a2e832ad35`).
+  - Note: `libhdr10plus.a` symbols (`json11.cpp.obj`, `hdr10plus_json_to_frame_*`, `hdr10plus_api_get`) come from x265's built-in `source/dynamicHDR10`, not `quietvoid/hdr10plus_tool`.
+  - **Unverified caveat:** the exact `x265` source commit SHA built inside `LizardByte/build-deps` `a9a7f86` is not embedded in `libx265.a` / `libhdr10plus.a`.
 
-Upstream license texts for these prebuilt archives are not bundled inside
-`third-party/build-deps/dist/Windows-AMD64/`; see the upstream repositories
-and `LizardByte/build-deps` for exact build provenance and source offers.
+## Open Items Before Public Binary Release
+- Push/tag the exact release commit of `daniel-zn/danielzn-Apollo` publicly so the AGPL-3.0-only §13 / GPL-3.0-only §6 Corresponding Source offer resolves directly.
+- Exact `x264` and `x265` source commits inside `build-deps` `a9a7f86` remain unpinned in the distributed binary headers; confirm from `LizardByte/build-deps` build recipe if complete archive-exact source correspondence is required.
+- `SudoVDA.dll` (`1.10.9.289`) has no independent reproducible-build link to `SudoMaker/SudoVDA` commit `a4b09fa2`.

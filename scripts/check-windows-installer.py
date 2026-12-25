@@ -10,6 +10,7 @@ import hashlib
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -40,6 +41,20 @@ REQUIRED_NOTICE_FILES = [
     "licenses/ViGEmBus-LICENSE.txt",
     "licenses/MinHook-LICENSE.txt",
     "licenses/qrcodejs-LICENSE.txt",
+    "licenses/ffmpeg-COPYING.GPLv2.txt",
+    "licenses/ffmpeg-COPYING.LGPLv2.1.txt",
+    "licenses/ffmpeg-LICENSE.md",
+    "licenses/SVT-AV1-LICENSE.md",
+    "licenses/SVT-AV1-PATENTS.md",
+    "licenses/x264-COPYING.txt",
+    "licenses/x265-COPYING.txt",
+    "licenses/json11-LICENSE.txt",
+    "licenses/libidn2-COPYING.txt",
+    "licenses/libidn2-COPYING.LESSERv3.txt",
+    "licenses/libidn2-COPYINGv2.txt",
+    "licenses/libidn2-COPYING.unicode.txt",
+    "licenses/nvapi-open-source-sdk-LICENSE.txt",
+    "licenses/nv-codec-headers-LICENSE.txt",
     "licenses/moonlight-common-c-LICENSE.txt",
     "licenses/enet-LICENSE.txt",
     "licenses/Simple-Web-Server-LICENSE.txt",
@@ -75,6 +90,86 @@ REQUIRED_NOTICE_FILES = [
 
 def norm_path(p: str) -> str:
     return p.replace("\\", "/").lstrip("./")
+
+
+def pe_authenticode_digest(data: bytes, alg: str) -> bytes:
+    """Compute the PE Authenticode digest (Microsoft PE/COFF spec) without a trust store."""
+    if data[:2] != b"MZ":
+        raise ValueError("not a PE file (missing MZ header)")
+    pe_off = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe_off:pe_off + 4] != b"PE\0\0":
+        raise ValueError("not a PE file (missing PE signature)")
+    coff_off = pe_off + 4
+    num_sections = struct.unpack_from("<H", data, coff_off + 2)[0]
+    opt_size = struct.unpack_from("<H", data, coff_off + 16)[0]
+    opt_off = coff_off + 20
+    magic = struct.unpack_from("<H", data, opt_off)[0]
+    if magic == 0x10B:  # PE32
+        cert_dir_off = opt_off + 128
+        num_rva_off = opt_off + 92
+    elif magic == 0x20B:  # PE32+
+        cert_dir_off = opt_off + 144
+        num_rva_off = opt_off + 108
+    else:
+        raise ValueError(f"unsupported PE optional header magic: {magic:#x}")
+
+    checksum_off = opt_off + 64
+    size_of_headers = struct.unpack_from("<I", data, opt_off + 60)[0]
+    num_rva = struct.unpack_from("<I", data, num_rva_off)[0]
+    cert_table_off = 0
+    cert_table_size = 0
+    if num_rva > 4:
+        cert_table_off, cert_table_size = struct.unpack_from("<II", data, cert_dir_off)
+
+    h = hashlib.new(alg)
+    h.update(data[:checksum_off])
+    if num_rva > 4:
+        h.update(data[checksum_off + 4:cert_dir_off])
+        h.update(data[cert_dir_off + 8:size_of_headers])
+    else:
+        h.update(data[checksum_off + 4:size_of_headers])
+
+    sec_off = opt_off + opt_size
+    sections = []
+    for i in range(num_sections):
+        raw_size, raw_ptr = struct.unpack_from("<II", data, sec_off + i * 40 + 16)
+        if raw_size > 0:
+            sections.append((raw_ptr, raw_size))
+    sections.sort(key=lambda s: s[0])
+
+    hashed = size_of_headers
+    for raw_ptr, raw_size in sections:
+        h.update(data[raw_ptr:raw_ptr + raw_size])
+        hashed += raw_size
+
+    end = len(data) - cert_table_size if cert_table_off else len(data)
+    if hashed < end:
+        h.update(data[hashed:end])
+    return h.digest()
+
+
+def check_catalog_membership(dll_bytes: bytes, inf_bytes: bytes, cat_bytes: bytes) -> list[str]:
+    """Verify SudoVDA.dll and SudoVDA.inf digests are embedded as DER OCTET STRINGs in sudovda.cat."""
+    errors = []
+    try:
+        for alg in ("sha1", "sha256"):
+            digest = pe_authenticode_digest(dll_bytes, alg)
+            der_octet = bytes([0x04, len(digest)]) + digest
+            if der_octet not in cat_bytes:
+                errors.append(
+                    f"SudoVDA.dll Authenticode {alg.upper()} ({digest.hex().upper()}) not found in sudovda.cat"
+                )
+    except ValueError as exc:
+        errors.append(f"SudoVDA.dll PE Authenticode parse failed: {exc}")
+
+    for alg in ("sha1", "sha256"):
+        digest = hashlib.new(alg, inf_bytes).digest()
+        der_octet = bytes([0x04, len(digest)]) + digest
+        if der_octet not in cat_bytes:
+            errors.append(
+                f"SudoVDA.inf {alg.upper()} ({digest.hex().upper()}) not found in sudovda.cat"
+            )
+    return errors
 
 
 def load_files(target: Path, sevenzip: str | None) -> tuple[dict[str, bytes], tempfile.TemporaryDirectory | None]:
@@ -129,10 +224,29 @@ def load_files(target: Path, sevenzip: str | None) -> tuple[dict[str, bytes], te
 def check_install_bat(content: bytes) -> list[str]:
     text = content.decode("utf-8", errors="replace")
     errors = []
-    for req in ("sudovda.cer", "sudovda.cat", "SudoVDA.inf", "SudoVDA.dll", "nefconc.exe"):
-        if f"if not exist" not in text.lower() or req.lower() not in text.lower():
-            errors.append(f"install.bat does not verify existence of {req}")
-            break
+    required_files = ("sudovda.cer", "sudovda.cat", "SudoVDA.inf", "SudoVDA.dll", "nefconc.exe")
+    m_for = re.search(
+        r'for\s+%%F\s+in\s*\(([^)]+)\)\s+do\s*\(\s*if\s+not\s+exist\s+"%%F"',
+        text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if m_for:
+        listed = {tok.lower() for tok in m_for.group(1).split()}
+        missing_guard = [req for req in required_files if req.lower() not in listed]
+        if missing_guard:
+            errors.append(f"install.bat existence guard omits: {', '.join(missing_guard)}")
+    else:
+        for req in required_files:
+            if not re.search(rf'if\s+not\s+exist\s+"?{re.escape(req)}"?', text, re.IGNORECASE):
+                errors.append(f"install.bat does not guard existence of {req}")
+    if "where certutil" in text.lower():
+        errors.append("install.bat uses PATH-searchable 'where certutil' instead of System32 path")
+    if "%SystemRoot%\\System32\\certutil.exe" not in text:
+        errors.append("install.bat does not use %SystemRoot%\\System32\\certutil.exe")
+    if "%~dp0nefconc.exe" not in text:
+        errors.append("install.bat does not invoke nefconc.exe via %~dp0")
+    if "%~dp0SudoVDA.inf" not in text:
+        errors.append("install.bat does not pass %~dp0SudoVDA.inf")
     if "ERRORLEVEL" not in text.upper():
         errors.append("install.bat does not inspect ERRORLEVEL after driver commands")
     if not re.search(r"exit\s+/b\s+%(EXIT_CODE|ERRORLEVEL)%", text, re.IGNORECASE):
@@ -151,15 +265,22 @@ def check_nsis_script(path: Path) -> list[str]:
     m = re.search(r"nsExec::ExecToLog\s+'[^\']*drivers\\+sudovda\\+install\.bat[^\']*'(.*)", text, re.DOTALL)
     if not m:
         return [f"NSIS script does not invoke drivers\\sudovda\\install.bat: {path}"]
-    after = m.group(1)[:600]
-    if "Pop $0" not in after:
+    after = m.group(1)
+    # Limit inspection to the block before subsequent install commands
+    svc_match = re.search(r"migrate-config\.bat|install-service\.bat", after)
+    block = after[:svc_match.start()] if svc_match else after[:1200]
+    if "Pop $0" not in block:
         errors.append("NSIS script ignores install.bat return value (missing Pop $0)")
-    if not re.search(r"""StrCmp\s+\$0\s+['"]0['"]""", after):
+    if not re.search(r"""StrCmp\s+\$0\s+['"]0['"]""", block):
         errors.append("NSIS script does not check install.bat exit code against '0'")
-    if not re.search(r"""StrCmp\s+\$0\s+['"]3010['"]""", after):
+    if not re.search(r"""StrCmp\s+\$0\s+['"]3010['"]""", block):
         errors.append("NSIS script does not handle reboot-required exit code '3010'")
-    if "SetErrors" not in after:
-        errors.append("NSIS script does not call SetErrors when SudoVDA install fails")
+    if "SetErrorLevel" not in block:
+        errors.append("NSIS script does not call SetErrorLevel on SudoVDA failure (SetErrors alone leaves exit code 0)")
+    if not re.search(r"SetErrorLevel\s+3010\b", block):
+        errors.append("NSIS script does not emit SetErrorLevel 3010 for silent reboot-required exit")
+    if not re.search(r"\bAbort\b", block):
+        errors.append("NSIS script does not Abort before downstream steps on fatal SudoVDA failure")
     return errors
 
 
@@ -173,7 +294,6 @@ def main() -> int:
     errors: list[str] = []
     files, tmp = load_files(args.target, args.sevenzip)
     try:
-        # Case-insensitive lookup because NSIS/Windows paths vary in casing
         lower_map = {k.lower(): (k, v) for k, v in files.items()}
 
         for req in sorted(REQUIRED_SUDOVDA_FILES):
@@ -187,6 +307,12 @@ def main() -> int:
             actual = hashlib.sha256(entry[1]).hexdigest()
             if actual != expected:
                 errors.append(f"SHA-256 mismatch for {rel}: got {actual}, expected {expected}")
+
+        dll_entry = lower_map.get("drivers/sudovda/sudovda.dll")
+        inf_entry = lower_map.get("drivers/sudovda/sudovda.inf")
+        cat_entry = lower_map.get("drivers/sudovda/sudovda.cat")
+        if dll_entry and inf_entry and cat_entry:
+            errors.extend(check_catalog_membership(dll_entry[1], inf_entry[1], cat_entry[1]))
 
         install_entry = lower_map.get("drivers/sudovda/install.bat")
         if install_entry is not None:
@@ -211,7 +337,10 @@ def main() -> int:
             print(f"  - {err}")
         return 1
 
-    print(f"PASS: {args.target} (all 7 SudoVDA files with pinned SHA-256s, install.bat checks, and {len(REQUIRED_NOTICE_FILES)} license/notice files verified)")
+    print(
+        f"PASS: {args.target} (all 7 SudoVDA files with pinned SHA-256s, catalog digest membership, "
+        f"install.bat checks, and {len(REQUIRED_NOTICE_FILES)} license/notice files verified)"
+    )
     return 0
 
 

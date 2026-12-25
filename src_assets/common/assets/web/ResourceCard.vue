@@ -23,10 +23,13 @@
             <br>
             <p>{{ $t('resource_card.legal_desc') }}</p>
             <div class="card-group p-4 align-items-center">
-                <a class="btn btn-danger m-1" href="https://github.com/ClassicOldSong/Apollo/blob/master/LICENSE"
+                <a class="btn btn-danger m-1" href="https://github.com/daniel-zn/danielzn-Apollo"
+                    target="_blank">
+                    <i class="fab fa-fw fa-github"></i> {{ $t('resource_card.source_code') }}</a>
+                <a class="btn btn-danger m-1" href="https://github.com/daniel-zn/danielzn-Apollo/blob/main/LICENSE"
                     target="_blank">
                     <i class="fas fa-fw fa-file-alt"></i> {{ $t('resource_card.license') }}</a>
-                <a class="btn btn-danger m-1" href="https://github.com/ClassicOldSong/Apollo/blob/master/NOTICE"
+                <a class="btn btn-danger m-1" href="https://github.com/daniel-zn/danielzn-Apollo/blob/main/NOTICE"
                     target="_blank">
                     <i class="fas fa-fw fa-exclamation"></i> {{ $t('resource_card.third_party_notice') }}</a>
             </div>
