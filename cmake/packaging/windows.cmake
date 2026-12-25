@@ -18,6 +18,93 @@ install(FILES ${VIGEMBUS_INSTALLER}
         RENAME "vigembus_installer.exe"
         COMPONENT gamepad)
 
+# SudoVDA runtime binaries (gitignored in repo; fetched from pinned official releases)
+set(SUDOVDA_STAGE_DIR "${CMAKE_BINARY_DIR}/sudovda")
+file(MAKE_DIRECTORY "${SUDOVDA_STAGE_DIR}")
+
+# nefconc.exe from nefarius/nefcon v1.12.0 (MIT License; DigiCert EV-signed)
+set(NEFCON_VERSION "v1.12.0")
+set(NEFCON_ARCHIVE "${SUDOVDA_STAGE_DIR}/nefcon_${NEFCON_VERSION}.zip")
+set(NEFCON_EXE "${SUDOVDA_STAGE_DIR}/nefconc.exe")
+set(NEFCON_EXPECTED_SHA256 "9dba1f1a9e2b21843c4a0ca6c6ffa9e747250dd6e42c8c14325ca069ad43ea8f")
+file(DOWNLOAD
+        "https://github.com/nefarius/nefcon/releases/download/${NEFCON_VERSION}/nefcon_${NEFCON_VERSION}.zip"
+        "${NEFCON_ARCHIVE}"
+        SHOW_PROGRESS
+        EXPECTED_HASH SHA256=0a1597acaa54991918016523a598f1d820a098cef633e4a2dc2e49b1cb3df5aa
+        TIMEOUT 60
+)
+set(_nefcon_needs_extract TRUE)
+if(EXISTS "${NEFCON_EXE}")
+    file(SHA256 "${NEFCON_EXE}" _nefcon_actual_sha256)
+    if(_nefcon_actual_sha256 STREQUAL NEFCON_EXPECTED_SHA256)
+        set(_nefcon_needs_extract FALSE)
+    endif()
+endif()
+if(_nefcon_needs_extract)
+    set(_nefcon_extract_dir "${SUDOVDA_STAGE_DIR}/_nefcon_extract")
+    file(REMOVE_RECURSE "${_nefcon_extract_dir}")
+    file(MAKE_DIRECTORY "${_nefcon_extract_dir}")
+    execute_process(
+            COMMAND "${CMAKE_COMMAND}" -E tar xf "${NEFCON_ARCHIVE}" "x64/nefconc.exe"
+            WORKING_DIRECTORY "${_nefcon_extract_dir}"
+            RESULT_VARIABLE _nefcon_tar_result
+    )
+    if(NOT _nefcon_tar_result EQUAL 0 OR NOT EXISTS "${_nefcon_extract_dir}/x64/nefconc.exe")
+        message(FATAL_ERROR "Failed to extract x64/nefconc.exe from ${NEFCON_ARCHIVE} (result ${_nefcon_tar_result})")
+    endif()
+    file(COPY_FILE "${_nefcon_extract_dir}/x64/nefconc.exe" "${NEFCON_EXE}")
+    file(REMOVE_RECURSE "${_nefcon_extract_dir}")
+    file(SHA256 "${NEFCON_EXE}" _nefcon_actual_sha256)
+    if(NOT _nefcon_actual_sha256 STREQUAL NEFCON_EXPECTED_SHA256)
+        message(FATAL_ERROR "nefconc.exe SHA-256 mismatch: got ${_nefcon_actual_sha256}, expected ${NEFCON_EXPECTED_SHA256}")
+    endif()
+endif()
+
+# SudoVDA.dll matching committed SudoVDA.inf / sudovda.cat / sudovda.cer (1.10.9.289)
+# Extracted from official upstream ClassicOldSong/Apollo v0.4.6 release (no standalone SudoMaker/SudoVDA release exists).
+set(SUDOVDA_SOURCE_ARCHIVE "${SUDOVDA_STAGE_DIR}/upstream-Apollo-0.4.6.exe")
+set(SUDOVDA_DLL "${SUDOVDA_STAGE_DIR}/SudoVDA.dll")
+set(SUDOVDA_DLL_EXPECTED_SHA256 "47ee263cb5de9382c6630a2d7f3dafec4a49419f953beec869ca5dd0c460ff63")
+file(DOWNLOAD
+        "https://github.com/ClassicOldSong/Apollo/releases/download/v0.4.6/Apollo-0.4.6.exe"
+        "${SUDOVDA_SOURCE_ARCHIVE}"
+        SHOW_PROGRESS
+        EXPECTED_HASH SHA256=42b2aefaacb3474511517a56b96ee9f0517f30ac38b5dd2fda9fd5b478f5021a
+        TIMEOUT 120
+)
+set(_sudovda_needs_extract TRUE)
+if(EXISTS "${SUDOVDA_DLL}")
+    file(SHA256 "${SUDOVDA_DLL}" _sudovda_actual_sha256)
+    if(_sudovda_actual_sha256 STREQUAL SUDOVDA_DLL_EXPECTED_SHA256)
+        set(_sudovda_needs_extract FALSE)
+    endif()
+endif()
+if(_sudovda_needs_extract)
+    find_program(SEVENZIP_EXECUTABLE
+            NAMES 7z 7zz 7za
+            HINTS "$ENV{ProgramFiles}/7-Zip" "$ENV{ProgramW6432}/7-Zip"
+            REQUIRED
+    )
+    set(_sudovda_extract_dir "${SUDOVDA_STAGE_DIR}/_sudovda_extract")
+    file(REMOVE_RECURSE "${_sudovda_extract_dir}")
+    file(MAKE_DIRECTORY "${_sudovda_extract_dir}")
+    execute_process(
+            COMMAND "${SEVENZIP_EXECUTABLE}" e -y "-o${_sudovda_extract_dir}" "${SUDOVDA_SOURCE_ARCHIVE}" "drivers/sudovda/SudoVDA.dll"
+            RESULT_VARIABLE _sudovda_extract_result
+            OUTPUT_QUIET
+    )
+    if(NOT _sudovda_extract_result EQUAL 0 OR NOT EXISTS "${_sudovda_extract_dir}/SudoVDA.dll")
+        message(FATAL_ERROR "Failed to extract drivers/sudovda/SudoVDA.dll from ${SUDOVDA_SOURCE_ARCHIVE} (result ${_sudovda_extract_result})")
+    endif()
+    file(COPY_FILE "${_sudovda_extract_dir}/SudoVDA.dll" "${SUDOVDA_DLL}")
+    file(REMOVE_RECURSE "${_sudovda_extract_dir}")
+    file(SHA256 "${SUDOVDA_DLL}" _sudovda_actual_sha256)
+    if(NOT _sudovda_actual_sha256 STREQUAL SUDOVDA_DLL_EXPECTED_SHA256)
+        message(FATAL_ERROR "SudoVDA.dll SHA-256 mismatch: got ${_sudovda_actual_sha256}, expected ${SUDOVDA_DLL_EXPECTED_SHA256}")
+    endif()
+endif()
+
 # Adding tools
 install(TARGETS dxgi-info RUNTIME DESTINATION "tools" COMPONENT dxgi)
 install(TARGETS audio-info RUNTIME DESTINATION "tools" COMPONENT audio)
@@ -25,9 +112,112 @@ install(TARGETS audio-info RUNTIME DESTINATION "tools" COMPONENT audio)
 # Mandatory tools
 install(TARGETS sunshinesvc RUNTIME DESTINATION "tools" COMPONENT application)
 
+# License and third-party notices (reproducible sources: repo, node_modules, MSYS2, pinned upstream URLs)
+set(LICENSES_STAGE_DIR "${CMAKE_BINARY_DIR}/licenses")
+file(MAKE_DIRECTORY "${LICENSES_STAGE_DIR}")
+
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/nefarius/nefcon/v1.12.0/LICENSE"
+        "${LICENSES_STAGE_DIR}/nefcon-LICENSE.txt"
+        EXPECTED_HASH SHA256=bde47557d88ab8cf3e31a80dba70776449f8bb19247f9b0d54f46198dd867c2a
+        TIMEOUT 30
+)
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/nefarius/ViGEmBus/v1.21.442.0/LICENSE"
+        "${LICENSES_STAGE_DIR}/ViGEmBus-LICENSE.txt"
+        EXPECTED_HASH SHA256=3959f6ca50466675190590dfd024585744b6456ae7d39a3222e6550d62882586
+        TIMEOUT 30
+)
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/SudoMaker/SudoVDA/a4b09fa2aa731a964d0cb5d139cb1e6240e4da12/README.md"
+        "${LICENSES_STAGE_DIR}/SudoVDA-README.md"
+        EXPECTED_HASH SHA256=4eb82511c7e07056809bbda35ca7190551b8e3e604111eeff525fda51e011ea2
+        TIMEOUT 30
+)
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/microsoft/Windows-driver-samples/bc620750290b6bd463a8168ade5e54255ab9cac7/LICENSE"
+        "${LICENSES_STAGE_DIR}/SudoVDA-MS-PL.txt"
+        EXPECTED_HASH SHA256=07639618c7b94ab9953cc61715f6325877e1854dca611ed9b1bd54497cf5e93a
+        TIMEOUT 30
+)
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/TsudaKageyu/minhook/v1.3.4/LICENSE.txt"
+        "${LICENSES_STAGE_DIR}/MinHook-LICENSE.txt"
+        EXPECTED_HASH SHA256=d5c2224982b0b95a16b098a561335fa93f3eaf4d0aa964b7843edb986df78dc8
+        TIMEOUT 30
+)
+file(DOWNLOAD
+        "https://raw.githubusercontent.com/davidshimjs/qrcodejs/04f46c6a0708418cb7b96fc563eacae0fbf77674/LICENSE"
+        "${LICENSES_STAGE_DIR}/qrcodejs-LICENSE.txt"
+        EXPECTED_HASH SHA256=aaa1f349028a59432eb00222b8ddfe4d2ccebdce04cf8348dcb8d41b7068107b
+        TIMEOUT 30
+)
+
+install(FILES
+        "${CMAKE_SOURCE_DIR}/LICENSE"
+        "${CMAKE_SOURCE_DIR}/NOTICE"
+        "${SUNSHINE_SOURCE_ASSETS_DIR}/windows/THIRD_PARTY_NOTICES.txt"
+        DESTINATION "."
+        COMPONENT application)
+
+# Bundled / linked third-party license texts
+install(FILES
+        "${LICENSES_STAGE_DIR}/nefcon-LICENSE.txt"
+        "${LICENSES_STAGE_DIR}/ViGEmBus-LICENSE.txt"
+        "${LICENSES_STAGE_DIR}/SudoVDA-README.md"
+        "${LICENSES_STAGE_DIR}/SudoVDA-MS-PL.txt"
+        "${LICENSES_STAGE_DIR}/MinHook-LICENSE.txt"
+        "${LICENSES_STAGE_DIR}/qrcodejs-LICENSE.txt"
+        DESTINATION "licenses"
+        COMPONENT application)
+
+# Repository submodule licenses used on Windows
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/moonlight-common-c/LICENSE.txt" DESTINATION "licenses" RENAME "moonlight-common-c-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/moonlight-common-c/enet/LICENSE" DESTINATION "licenses" RENAME "enet-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/Simple-Web-Server/LICENSE" DESTINATION "licenses" RENAME "Simple-Web-Server-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/libdisplaydevice/LICENSE" DESTINATION "licenses" RENAME "libdisplaydevice-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/nanors/LICENSE" DESTINATION "licenses" RENAME "nanors-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/tray/LICENSE" DESTINATION "licenses" RENAME "tray-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/ViGEmClient/LICENSE" DESTINATION "licenses" RENAME "ViGEmClient-LICENSE.txt" COMPONENT application)
+
+# Web UI bundled npm package licenses (installed during web-ui build before CPack runs)
+install(FILES "${CMAKE_SOURCE_DIR}/node_modules/@lizardbyte/shared-web/LICENSE" DESTINATION "licenses" RENAME "lizardbyte-shared-web-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/node_modules/vue/LICENSE" DESTINATION "licenses" RENAME "vue-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/node_modules/vue-i18n/LICENSE" DESTINATION "licenses" RENAME "vue-i18n-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/node_modules/@fortawesome/fontawesome-free/LICENSE.txt" DESTINATION "licenses" RENAME "fontawesome-free-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/node_modules/bootstrap/LICENSE" DESTINATION "licenses" RENAME "bootstrap-LICENSE.txt" COMPONENT application)
+install(FILES "${CMAKE_SOURCE_DIR}/node_modules/@popperjs/core/LICENSE.md" DESTINATION "licenses" RENAME "popperjs-core-LICENSE.md" COMPONENT application)
+
+# MSYS2 toolchain / linked dependency licenses derived from ZLIB path
+cmake_path(GET ZLIB PARENT_PATH _zlib_bin_dir)
+cmake_path(GET _zlib_bin_dir PARENT_PATH _msys_prefix)
+set(_msys_licenses_dir "${_msys_prefix}/share/licenses")
+install(FILES "${_msys_licenses_dir}/zlib/LICENSE" DESTINATION "licenses" RENAME "zlib-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/openssl/LICENSE" DESTINATION "licenses" RENAME "openssl-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/opus/COPYING" DESTINATION "licenses" RENAME "opus-COPYING.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/boost/LICENSE" DESTINATION "licenses" RENAME "boost-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/miniupnpc/LICENSE" DESTINATION "licenses" RENAME "miniupnpc-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/curl/LICENSE" DESTINATION "licenses" RENAME "curl-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/libvpl/LICENSE" DESTINATION "licenses" RENAME "libvpl-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/json/LICENSE.MIT" DESTINATION "licenses" RENAME "nlohmann-json-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/gcc/COPYING3" DESTINATION "licenses" RENAME "gcc-COPYING3.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/gcc/COPYING.RUNTIME" DESTINATION "licenses" RENAME "gcc-COPYING.RUNTIME.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/winpthreads/COPYING" DESTINATION "licenses" RENAME "winpthreads-COPYING.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/brotli/LICENSE" DESTINATION "licenses" RENAME "brotli-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/libpsl/COPYING" DESTINATION "licenses" RENAME "libpsl-COPYING.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/libiconv/COPYING.LIB" DESTINATION "licenses" RENAME "libiconv-COPYING.LIB.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/libunistring/LICENSE.LIB" DESTINATION "licenses" RENAME "libunistring-LICENSE.LIB.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/libssh2/LICENSE" DESTINATION "licenses" RENAME "libssh2-LICENSE.txt" COMPONENT application)
+install(FILES "${_msys_licenses_dir}/zstd/LICENSE" DESTINATION "licenses" RENAME "zstd-LICENSE.txt" COMPONENT application)
+
 # Drivers
 install(DIRECTORY "${SUNSHINE_SOURCE_ASSETS_DIR}/windows/drivers/sudovda"
         DESTINATION "drivers"
+        COMPONENT sudovda)
+install(FILES
+        "${SUDOVDA_DLL}"
+        "${NEFCON_EXE}"
+        DESTINATION "drivers/sudovda"
         COMPONENT sudovda)
 
 # Mandatory scripts

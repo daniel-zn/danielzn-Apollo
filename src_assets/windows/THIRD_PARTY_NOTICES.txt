@@ -1,0 +1,75 @@
+# Third-Party Notices for Apollo (Windows Installer)
+
+This file indexes the third-party software, drivers, fonts, and trademark
+notices distributed in the Apollo Windows installer. Verbatim license texts
+are installed in this directory (`LICENSE`, `NOTICE`), in
+`assets\web\assets\fonts\OFL.txt`, and in the `licenses\` directory.
+
+## Project and Trademark Notices
+- **Apollo / Sunshine** — GPL-3.0-or-later (`LICENSE`).
+- **Steam trademark notice** (`assets\steam.png`) — Valve Corporation (`NOTICE`).
+
+## Bundled Drivers and Utilities
+- **SudoVDA (`drivers\sudovda\SudoVDA.dll`, `SudoVDA.inf`, `sudovda.cat`, `sudovda.cer`)**
+  - Upstream source: https://github.com/SudoMaker/SudoVDA (commit `a4b09fa2aa731a964d0cb5d139cb1e6240e4da12`)
+  - Binary source: official `ClassicOldSong/Apollo` release `v0.4.6` (`Apollo-0.4.6.exe`)
+  - License: MIT and CC0/Public Domain for author changes (`licenses\SudoVDA-README.md`), built on Microsoft Windows Driver Samples (`microsoft/Windows-driver-samples`, commit `bc620750290b6bd463a8168ade5e54255ab9cac7`) under the Microsoft Public License (MS-PL, `licenses\SudoVDA-MS-PL.txt`).
+  - Note: `SudoVDA.dll` is a standalone UMDF display driver package installed via `SudoVDA.inf` and is not linked into `sunshine.exe`.
+- **nefcon / `nefconc.exe` (`drivers\sudovda\nefconc.exe`, v1.12.0)**
+  - Upstream release: https://github.com/nefarius/nefcon/releases/tag/v1.12.0
+  - License: MIT (`licenses\nefcon-LICENSE.txt`).
+- **ViGEmBus (`scripts\vigembus_installer.exe`, v1.21.442.0)**
+  - Upstream release: https://github.com/nefarius/ViGEmBus/releases/tag/v1.21.442.0
+  - License: BSD-3-Clause (`licenses\ViGEmBus-LICENSE.txt`).
+
+## Web UI Assets and Bundled Libraries
+- **@lizardbyte/shared-web** — AGPL-3.0-only (`licenses\lizardbyte-shared-web-LICENSE.txt`).
+- **Vue** — MIT (`licenses\vue-LICENSE.txt`).
+- **vue-i18n** — MIT (`licenses\vue-i18n-LICENSE.txt`).
+- **Font Awesome Free** (`fa-*.woff2`) — CC-BY-4.0 / SIL OFL 1.1 / MIT (`licenses\fontawesome-free-LICENSE.txt`).
+- **Bootstrap** — MIT (`licenses\bootstrap-LICENSE.txt`).
+- **Popper (`@popperjs/core`)** — MIT (`licenses\popperjs-core-LICENSE.md`).
+- **qrcode.min.js** (`davidshimjs/qrcodejs`, commit `04f46c6a0708418cb7b96fc563eacae0fbf77674`) — MIT (`licenses\qrcodejs-LICENSE.txt`).
+- **Orbix font** (`assets\web\assets\fonts\Orbix-Regular.woff2`) — SIL OFL 1.1 (`assets\web\assets\fonts\OFL.txt`).
+
+## Repository Submodules Linked into Windows Binaries
+- **moonlight-common-c** — GPL-3.0 (`licenses\moonlight-common-c-LICENSE.txt`).
+- **ENet** — MIT (`licenses\enet-LICENSE.txt`).
+- **Simple-Web-Server** — MIT (`licenses\Simple-Web-Server-LICENSE.txt`).
+- **libdisplaydevice** — AGPL-3.0-only (`licenses\libdisplaydevice-LICENSE.txt`).
+- **nanors** — MIT (`licenses\nanors-LICENSE.txt`).
+- **tray** — MIT (`licenses\tray-LICENSE.txt`).
+- **ViGEmClient** — MIT (`licenses\ViGEmClient-LICENSE.txt`).
+
+## MSYS2 / System Dependencies (Dynamic and Static)
+- **zlib (`zlib1.dll`)** — Zlib (`licenses\zlib-LICENSE.txt`).
+- **OpenSSL** — Apache-2.0 (`licenses\openssl-LICENSE.txt`).
+- **Opus** — BSD-3-Clause (`licenses\opus-COPYING.txt`).
+- **Boost** — BSL-1.0 (`licenses\boost-LICENSE.txt`).
+- **miniupnpc** — BSD-3-Clause (`licenses\miniupnpc-LICENSE.txt`).
+- **curl** — MIT (`licenses\curl-LICENSE.txt`).
+- **MinHook** (v1.3.4) — BSD-2-Clause (`licenses\MinHook-LICENSE.txt`).
+- **libvpl** — MIT (`licenses\libvpl-LICENSE.txt`).
+- **nlohmann/json** — MIT (`licenses\nlohmann-json-LICENSE.txt`).
+- **GCC runtime libraries** — GPL-3.0-or-later with GCC Runtime Library Exception 3.1 (`licenses\gcc-COPYING3.txt`, `licenses\gcc-COPYING.RUNTIME.txt`).
+- **winpthreads** — MIT / BSD-3-Clause-Clear (`licenses\winpthreads-COPYING.txt`).
+- **brotli** — MIT (`licenses\brotli-LICENSE.txt`).
+- **libpsl** — MIT (`licenses\libpsl-COPYING.txt`).
+- **libiconv** — LGPL-2.1-or-later (`licenses\libiconv-COPYING.LIB.txt`).
+- **libunistring** — LGPL-3.0-or-later OR GPL-3.0-or-later (`licenses\libunistring-LICENSE.LIB.txt`).
+- **libssh2** — BSD-3-Clause (`licenses\libssh2-LICENSE.txt`).
+- **zstd** — BSD-3-Clause OR GPL-2.0-or-later (`licenses\zstd-LICENSE.txt`).
+- **libidn2** (MSYS2 `mingw-w64-ucrt-x86_64-libidn2`) — GPL-2.0-or-later / LGPL-3.0-or-later; source: https://www.gnu.org/software/libidn/#libidn2 (no separate license file shipped in the MSYS2 package).
+
+## Prebuilt Codec Libraries (`third-party/build-deps`)
+`sunshine.exe` statically links prebuilt libraries from `LizardByte/build-deps`
+(https://github.com/LizardByte/build-deps, commit `a9a7f86`):
+- **FFmpeg** (`libavcodec`, `libavutil`, `libswscale`, `libcbs`) — https://ffmpeg.org/
+- **x264** (`libx264`) — https://www.videolan.org/developers/x264.html
+- **x265** (`libx265`) — https://www.videolan.org/developers/x265.html
+- **SVT-AV1** (`libSvtAv1Enc`) — https://gitlab.com/AOMediaCodec/SVT-AV1
+- **hdr10plus** (`libhdr10plus`) — https://github.com/quietvoid/hdr10plus_tool
+
+Upstream license texts for these prebuilt archives are not bundled inside
+`third-party/build-deps/dist/Windows-AMD64/`; see the upstream repositories
+and `LizardByte/build-deps` for exact build provenance and source offers.

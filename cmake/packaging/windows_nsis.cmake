@@ -14,6 +14,23 @@ SET(CPACK_NSIS_EXTRA_INSTALL_COMMANDS
         nsExec::ExecToLog 'icacls \\\"$INSTDIR\\\" /reset'
         nsExec::ExecToLog '\\\"$INSTDIR\\\\scripts\\\\update-path.bat\\\" add'
         nsExec::ExecToLog '\\\"$INSTDIR\\\\drivers\\\\sudovda\\\\install.bat\\\"'
+        Pop $0
+        StrCmp $0 '0' SudoVDAInstallOk
+        StrCmp $0 '3010' SudoVDAInstallReboot
+        DetailPrint 'ERROR: SudoVDA driver installation failed (exit code: $0).'
+        SetErrors
+        IfSilent SudoVDAInstallDone
+        MessageBox MB_OK|MB_ICONEXCLAMATION \
+          'SudoVDA Virtual Display Driver installation failed (exit code: $0). Virtual displays may not work until this is resolved. Check the installer log for details.'
+        Goto SudoVDAInstallDone
+        SudoVDAInstallReboot:
+        DetailPrint 'SudoVDA driver installed; a reboot is required to finish setup.'
+        SetRebootFlag true
+        IfSilent SudoVDAInstallDone
+        MessageBox MB_OK|MB_ICONINFORMATION \
+          'SudoVDA Virtual Display Driver was installed, but a reboot is required to finish setup.'
+        SudoVDAInstallOk:
+        SudoVDAInstallDone:
         nsExec::ExecToLog '\\\"$INSTDIR\\\\scripts\\\\migrate-config.bat\\\"'
         nsExec::ExecToLog '\\\"$INSTDIR\\\\scripts\\\\add-firewall-rule.bat\\\"'
         nsExec::ExecToLog \
