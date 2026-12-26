@@ -54,6 +54,6 @@ if exist "%OLD_DIR%\covers\" (
     )
 )
 
-rem Remove log files
-del "%OLD_DIR%\*.txt"
-del "%OLD_DIR%\*.log"
+rem Remove legacy log files from root directory without touching notices or user files
+if exist "%OLD_DIR%\sunshine.log" del "%OLD_DIR%\sunshine.log"
+if exist "%OLD_DIR%\sunshine.log.backup" del "%OLD_DIR%\sunshine.log.backup"

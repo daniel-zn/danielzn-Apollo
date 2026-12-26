@@ -284,6 +284,34 @@ def check_install_bat(content: bytes) -> list[str]:
     return errors
 
 
+def check_migrate_config_bat(content: bytes) -> list[str]:
+    text = content.decode("utf-8", errors="replace")
+    errors = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or re.match(r"^(rem\b|::)", line, re.IGNORECASE):
+            continue
+        if re.search(r"\b(?:del|erase)\b.*[*?]", line, re.IGNORECASE):
+            errors.append(f"migrate-config.bat uses wildcard deletion that can remove notices/user files: {line}")
+    return errors
+
+
+def check_uninstall_bat(content: bytes) -> list[str]:
+    text = content.decode("utf-8", errors="replace")
+    errors = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or re.match(r"^(rem\b|::)", line, re.IGNORECASE):
+            continue
+        if re.match(r"^pause(?:\s|$)", line, re.IGNORECASE):
+            errors.append("uninstall.bat contains interactive 'pause' which hangs nsExec/non-interactive runs")
+    if "%~dp0nefconc.exe" not in text:
+        errors.append("uninstall.bat does not invoke nefconc.exe via %~dp0")
+    if not re.search(r"exit\s+/b\s+%(EXIT_CODE|ERRORLEVEL)%", text, re.IGNORECASE):
+        errors.append("uninstall.bat does not propagate exit code with exit /b")
+    return errors
+
+
 def check_nsis_script(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8", errors="replace")
     errors = []
@@ -342,6 +370,14 @@ def main() -> int:
         install_entry = lower_map.get("drivers/sudovda/install.bat")
         if install_entry is not None:
             errors.extend(check_install_bat(install_entry[1]))
+
+        uninstall_entry = lower_map.get("drivers/sudovda/uninstall.bat")
+        if uninstall_entry is not None:
+            errors.extend(check_uninstall_bat(uninstall_entry[1]))
+
+        migrate_entry = lower_map.get("scripts/migrate-config.bat")
+        if migrate_entry is not None:
+            errors.extend(check_migrate_config_bat(migrate_entry[1]))
 
         for req in REQUIRED_NOTICE_FILES:
             entry = lower_map.get(req.lower())
